@@ -1,0 +1,13 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+android/
+ios/
+*.iml
+.idea/
+.vscode/
+*.jks
+*.keystore
+key.properties
+server/labaku/config.php

@@ -1,0 +1,71 @@
+name: Build LabaKu
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Folder android/ dibuat di server, jadi komputer tidak perlu Android Studio.
+      - name: Siapkan project Android
+        run: |
+          flutter create --platforms=android --org id.labaku --project-name labaku .
+          rm -rf test
+          python3 tools/siapkan_android.py
+
+      - name: Pasang kunci tanda tangan (bila secret sudah diisi)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Secret KEYSTORE_BASE64 kosong — APK ditandatangani kunci debug (hanya untuk uji coba, tidak bisa diunggah ke Play Store)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          cat > android/key.properties <<PROP
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload.jks
+          PROP
+          sed -i 's/^ *//' android/key.properties
+
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Build APK (untuk dicoba di HP) & AAB (untuk Play Store)
+        run: |
+          # Version code naik otomatis tiap build (Play Console menolak nomor yang sudah dipakai).
+          NO=$((100 + ${{ github.run_number }}))
+          echo "Version code: $NO"
+          flutter build apk --release --build-number=$NO
+          flutter build appbundle --release --build-number=$NO
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labaku-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labaku-aab-playstore
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 3

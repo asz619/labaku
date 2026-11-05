@@ -1,0 +1,182 @@
+<title>Rencana Harga LabaKu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Tata letak: satu kolom baca, tabel lebar boleh digeser, angka rupiah selalu rata kanan */
+:root{
+  --bg:#f5f7fb; --kertas:#ffffff; --tinta:#16213a; --redup:#5b6785; --garis:#dde3ef;
+  --biru:#1d4ed8; --biru-muda:#e3ebfd; --hijau:#15803d; --hijau-muda:#e2f5e8; --merah:#b91c1c; --merah-muda:#fde8e8; --emas:#b45309; --emas-muda:#fdf1dc;
+  --f-judul:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-isi:"Source Sans 3",ui-sans-serif,system-ui,sans-serif;
+  --f-angka:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1424; --kertas:#162038; --tinta:#e6ebf7; --redup:#9aa6c4; --garis:#28345a;
+  --biru:#7ea2ff; --biru-muda:#1d2c55; --hijau:#5fd38a; --hijau-muda:#143322; --merah:#ff8a8a; --merah-muda:#3a1a1f; --emas:#f5b454; --emas-muda:#3a2a12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1424; --kertas:#162038; --tinta:#e6ebf7; --redup:#9aa6c4; --garis:#28345a;
+  --biru:#7ea2ff; --biru-muda:#1d2c55; --hijau:#5fd38a; --hijau-muda:#143322; --merah:#ff8a8a; --merah-muda:#3a1a1f; --emas:#f5b454; --emas-muda:#3a2a12; color-scheme:dark}
+body{background:var(--bg);color:var(--tinta);font:16px/1.6 var(--f-isi);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:980px;margin:0 auto;display:grid;gap:40px}
+h1,h2,h3{font-family:var(--f-judul);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.5rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.label{font:600 .75rem var(--f-isi);letter-spacing:.08em;text-transform:uppercase;color:var(--biru)}
+.redup{color:var(--redup)}
+.rp{font-family:var(--f-angka);font-variant-numeric:tabular-nums;white-space:nowrap}
+section{display:grid;gap:14px}
+header{display:grid;gap:12px}
+.vonis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.vonis div{background:var(--kertas);border:1px solid var(--garis);border-radius:10px;padding:14px 16px;display:grid;gap:2px}
+.vonis .besar{font:800 1.6rem var(--f-judul);color:var(--biru)}
+.vonis div.utama{background:var(--biru);border-color:var(--biru)}
+.vonis div.utama *{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .vonis div.utama *{color:#0e1424}}
+:root[data-theme="dark"] .vonis div.utama *{color:#0e1424}
+.gulir{overflow-x:auto;border:1px solid var(--garis);border-radius:10px;background:var(--kertas)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:9px 12px;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top}
+thead th{font-weight:600;background:var(--biru-muda);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+th.kami,td.kami{background:var(--hijau-muda)}
+.y{color:var(--hijau);font-weight:600}.n{color:var(--merah)}.q{color:var(--redup)}
+.chip{display:inline-block;font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:99px}
+.chip.ok{background:var(--hijau-muda);color:var(--hijau)}.chip.kurang{background:var(--merah-muda);color:var(--merah)}.chip.cat{background:var(--emas-muda);color:var(--emas)}
+.dua{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.kotak{background:var(--kertas);border:1px solid var(--garis);border-radius:10px;padding:16px;display:grid;gap:8px;min-width:0}
+ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.grafik{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:110px 1fr 120px;align-items:center;gap:10px}
+.bar .isi{height:22px;border-radius:4px;background:var(--biru-muda);position:relative;overflow:hidden}
+.bar .isi span{position:absolute;inset:0 auto 0 0;background:var(--biru);border-radius:4px}
+.bar.pilih .isi span{background:var(--hijau)}
+@media (max-width:520px){.bar{grid-template-columns:80px 1fr;}.bar .rp{grid-column:2}}
+footer{font-size:.85rem;color:var(--redup);display:grid;gap:6px}
+a{color:var(--biru)}
+</style>
+
+<main>
+<header>
+  <span class="label">Aplikasi ke-6 · Catat keuangan usaha · 5 November 2026</span>
+  <h1>LabaKu: catat uang usaha, langsung tahu untung</h1>
+  <p class="redup">Perbandingan dengan aplikasi sejenis di Play Store Indonesia dan rekomendasi harga langganan. Kode Flutter sudah dibuat di <code>Documents\labaku</code>, belum dikompilasi.</p>
+  <div class="vonis">
+    <div class="utama"><span class="label">Harga bulanan</span><span class="besar rp">Rp15.000</span><span>±Rp500 per hari</span></div>
+    <div><span class="label">Harga tahunan</span><span class="besar rp">Rp129.000</span><span class="redup">hemat ±28% dari 12× bulanan</span></div>
+    <div><span class="label">Coba gratis</span><span class="besar">7 hari</span><span class="redup">di dalam aplikasi, tanpa kartu</span></div>
+    <div><span class="label">Versi gratis</span><span class="besar">Selamanya</span><span class="redup">catat tanpa batas + laba rugi bulanan</span></div>
+  </div>
+</header>
+
+<section>
+  <span class="label">Pesaing</span>
+  <h2>Siapa saja yang muncul saat orang mencari "catatan keuangan usaha"</h2>
+  <p class="redup">Data dari halaman Play Store (5 Nov 2026). Harga dalam aplikasi tidak tampil di versi web Play Store, jadi harga yang tidak bisa dipastikan ditandai "tidak terlihat".</p>
+  <div class="gulir"><table>
+    <thead><tr><th>Aplikasi</th><th class="num">Unduhan</th><th class="num">Rating</th><th>Model harga</th><th>Catatan dari ulasan / deskripsi</th></tr></thead>
+    <tbody>
+      <tr><td>BukuWarung</td><td class="num rp">5 jt+</td><td class="num rp">3,2</td><td>Gratis, untung dari PPOB & EDC</td><td>Fokus bergeser ke agen pembayaran. Keluhan: tombol tertutup navigasi Android, data hilang setelah uninstall, CS lambat.</td></tr>
+      <tr><td>CrediBook</td><td class="num rp">500 rb+</td><td class="num rp">4,7</td><td>Langganan <span class="rp">Rp25rb–840rb</span> (cek Sep 2026)</td><td>Kuat di utang-piutang; sebagian data dikunci di balik paket berbayar.</td></tr>
+      <tr><td>APLIKASIR (kasir POS)</td><td class="num rp">500 rb+</td><td class="num rp">4,9</td><td>Freemium kasir</td><td>Kasir & stok, bukan pembukuan laba-rugi sederhana.</td></tr>
+      <tr><td>Catatan Keuangan Usaha UMKM (Ogestudio)</td><td class="num rp">100 rb+</td><td class="num rp">4,6</td><td>Iklan + langganan per 3 bulan (harga tidak terlihat)</td><td>Terakhir diperbarui Jul 2024. Ulasan: aplikasi berhenti sendiri & data input hilang setelah bayar langganan.</td></tr>
+      <tr><td>myBisnis</td><td class="num rp">100 rb+</td><td class="num rp">4,7</td><td>Klaim 100% gratis</td><td>Fitur sangat banyak (faktur, stok, CRM, 20+ laporan). Mengumpulkan data pribadi & foto.</td></tr>
+      <tr><td>Akuntansiku</td><td class="num rp">100 rb+</td><td class="num rp">4,7</td><td>Gratis + pembelian dalam aplikasi (tidak terlihat)</td><td>Laporan standar akuntansi (PSAK), data di cloud. Istilah akuntansi bisa membingungkan pemula.</td></tr>
+      <tr><td>TemanBisnis</td><td class="num rp">100 rb+</td><td class="num rp">4,1</td><td>Gratis</td><td>Catatan keuangan UMKM sederhana.</td></tr>
+      <tr><td>Kledo</td><td class="num rp">100 rb+</td><td class="num rp">4,4</td><td>±<span class="rp">Rp159.900</span>/bulan (paket Pro, sumber pihak ketiga)</td><td>Software akuntansi untuk usaha kecil-menengah, bukan usaha mikro.</td></tr>
+      <tr><td>Kasir Pintar Pro</td><td class="num q">–</td><td class="num q">–</td><td>±<span class="rp">Rp55.000</span>/bulan</td><td>Kasir POS; acuan harga atas untuk usaha mikro.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <span class="label">Fitur</span>
+  <h2>Perbandingan fitur</h2>
+  <p class="redup">✔ ada · ✘ tidak ada · ? tidak bisa dipastikan dari deskripsi Play Store.</p>
+  <div class="gulir"><table>
+    <thead><tr><th>Fitur</th><th class="kami">LabaKu</th><th>BukuWarung</th><th>CrediBook</th><th>myBisnis</th><th>Ogestudio</th><th>Akuntansiku</th></tr></thead>
+    <tbody>
+      <tr><td>Tanpa daftar / login</td><td class="kami y">✔</td><td class="n">✘</td><td class="n">✘</td><td class="q">?</td><td class="y">✔</td><td class="n">✘</td></tr>
+      <tr><td>Jalan penuh offline</td><td class="kami y">✔</td><td class="n">✘</td><td class="q">?</td><td class="y">✔</td><td class="y">✔</td><td class="n">✘</td></tr>
+      <tr><td>Tanpa iklan</td><td class="kami y">✔</td><td class="q">?</td><td class="q">?</td><td class="q">?</td><td class="n">✘</td><td class="q">?</td></tr>
+      <tr><td>Laba rugi otomatis</td><td class="kami y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td></tr>
+      <tr><td>Pisah HPP vs biaya operasional</td><td class="kami y">✔</td><td class="q">?</td><td class="q">?</td><td class="q">?</td><td class="q">?</td><td class="y">✔</td></tr>
+      <tr><td>Uang pribadi & modal tidak dihitung laba</td><td class="kami y">✔</td><td class="q">?</td><td class="q">?</td><td class="y">✔</td><td class="q">?</td><td class="y">✔</td></tr>
+      <tr><td>Banyak dompet (kas, bank, QRIS)</td><td class="kami y">✔ <span class="chip cat">2 gratis</span></td><td class="q">?</td><td class="q">?</td><td class="y">✔</td><td class="q">?</td><td class="y">✔</td></tr>
+      <tr><td>Kutipan harian usaha & keuangan</td><td class="kami y">✔</td><td class="q">?</td><td class="q">?</td><td class="y">✔ kartu ucapan</td><td class="n">✘</td><td class="n">✘</td></tr>
+      <tr><td>Hitung ulang kas (cocokkan uang laci)</td><td class="kami y">✔</td><td class="q">?</td><td class="q">?</td><td class="q">?</td><td class="q">?</td><td class="q">?</td></tr>
+      <tr><td>Pengingat cadangan data</td><td class="kami y">✔</td><td class="n">✘ (cloud)</td><td class="n">✘ (cloud)</td><td class="y">✔ otomatis</td><td class="n">✘</td><td class="n">✘ (cloud)</td></tr>
+      <tr><td>Laporan PDF</td><td class="kami y">✔ <span class="chip cat">Pro</span></td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td></tr>
+      <tr><td>Ekspor Excel</td><td class="kami y">✔ <span class="chip cat">Pro</span></td><td class="q">?</td><td class="y">✔</td><td class="y">✔</td><td class="q">?</td><td class="y">✔</td></tr>
+      <tr><td>Grafik tren bulanan</td><td class="kami y">✔ <span class="chip cat">Pro</span></td><td class="q">?</td><td class="q">?</td><td class="y">✔</td><td class="q">?</td><td class="y">✔</td></tr>
+      <tr><td>Utang-piutang pelanggan</td><td class="kami">→ BonKu</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td></tr>
+      <tr><td>Stok barang / kasir</td><td class="kami n">✘ (rencana)</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="q">?</td></tr>
+      <tr><td>Faktur / invoice</td><td class="kami n">✘</td><td class="q">?</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td></tr>
+      <tr><td>Foto nota</td><td class="kami n">✘ (rencana)</td><td class="q">?</td><td class="q">?</td><td class="y">✔</td><td class="q">?</td><td class="q">?</td></tr>
+      <tr><td>Sinkron banyak HP</td><td class="kami n">✘</td><td class="y">✔</td><td class="y">✔</td><td class="q">?</td><td class="n">✘</td><td class="y">✔</td></tr>
+    </tbody>
+  </table></div>
+  <div class="dua">
+    <div class="kotak"><h3><span class="chip ok">Unggul</span> Di mana LabaKu menang</h3>
+      <ul>
+        <li>Sekali buka langsung mencatat: tanpa OTP, tanpa akun, tanpa internet.</li>
+        <li>Bahasa sehari-hari ("Modal barang", "Ambil untuk pribadi"), bukan istilah akuntansi.</li>
+        <li>Menjawab keluhan terbesar pesaing: data hilang. Ada pengingat cadangan tiap 7 hari dan pulihkan sekali ketuk.</li>
+        <li>Fokus satu tugas. Tidak berubah jadi agen pulsa/PPOB seperti BukuWarung.</li>
+        <li>Janji data tidak dikunci: berhenti langganan, catatan tetap bisa dibuka.</li>
+      </ul></div>
+    <div class="kotak"><h3><span class="chip kurang">Kurang</span> Di mana LabaKu kalah</h3>
+      <ul>
+        <li>Belum ada stok, kasir, dan faktur. myBisnis menawarkan semuanya gratis.</li>
+        <li>Data hanya di satu HP; pesaing cloud bisa dipakai pemilik & karyawan bersamaan.</li>
+        <li>Merek baru, nol ulasan. BukuWarung sudah dikenal 5 juta pengguna.</li>
+        <li>Utang-piutang sengaja dialihkan ke BonKu (promosi silang, bukan fitur bawaan).</li>
+      </ul></div>
+  </div>
+</section>
+
+<section>
+  <span class="label">Harga</span>
+  <h2>Kenapa Rp15.000, bukan Rp10.000 atau Rp25.000</h2>
+  <div class="dua">
+    <div class="kotak"><h3>Posisi di pasar</h3>
+      <p>Pesaing terbagi dua: <strong>gratis</strong> (BukuWarung, myBisnis, TemanBisnis) dan <strong>mahal</strong> (CrediBook mulai <span class="rp">Rp25rb</span>, Kasir Pintar <span class="rp">Rp55rb</span>, Kledo <span class="rp">Rp160rb</span>). Celah ada di tengah: lebih murah dari paket berbayar mana pun, tapi cukup tinggi untuk terasa sebagai alat usaha.</p></div>
+    <div class="kotak"><h3>Konsisten dengan aplikasi Anda yang lain</h3>
+      <p>BonKu & TPQku <span class="rp">Rp10rb</span>, KandangKu <span class="rp">Rp29rb</span>. Laporan laba rugi dinilai lebih berharga daripada buku bon (dipakai untuk pengajuan KUR), jadi wajar sedikit di atas BonKu. Nanti bisa ditawarkan paket BonKu + LabaKu.</p></div>
+  </div>
+  <p>Perkiraan bulan ke-12, skenario moderat: ±18.000 pemasangan kumulatif, ±35% masih aktif (±6.300 pengguna). Tingkat berlangganan diasumsikan turun saat harga naik. Pendapatan bersih sudah dipotong biaya Google Play 15%.</p>
+  <div class="kotak grafik">
+    <div class="bar"><span><span class="rp">Rp10rb</span> · 3,0%</span><div class="isi"><span style="width:83%"></span></div><span class="rp">Rp1,61 jt/bln</span></div>
+    <div class="bar pilih"><span><strong class="rp">Rp15rb</strong> · 2,4%</span><div class="isi"><span style="width:100%"></span></div><strong class="rp">Rp1,93 jt/bln</strong></div>
+    <div class="bar"><span><span class="rp">Rp25rb</span> · 1,4%</span><div class="isi"><span style="width:97%"></span></div><span class="rp">Rp1,87 jt/bln</span></div>
+    <p class="redup" style="font-size:.85rem">±189 / 151 / 88 pelanggan berbayar. Rp15rb memberi pendapatan tertinggi dengan basis pelanggan yang masih besar (lebih banyak ulasan & rekomendasi dari mulut ke mulut). Rp25rb hampir sama uangnya, tapi pelanggannya separuh dan lebih rawan pembatalan.</p>
+  </div>
+  <div class="kotak"><h3>Aturan main yang disarankan</h3>
+    <ul>
+      <li><strong>Gratis selamanya:</strong> catat tanpa batas, 2 dompet, laba rugi bulanan, banding bulan lalu, cadangan, PIN, pengingat harian.</li>
+      <li><strong>Pro:</strong> laporan tahunan, grafik tren, PDF, Excel, dompet & kategori tanpa batas.</li>
+      <li><strong>Coba 7 hari</strong> langsung dari aplikasi (tanpa kartu), ditawarkan setelah pengguna punya 20 transaksi, saat data sudah cukup untuk melihat nilai grafik & PDF.</li>
+      <li><strong>Tahunan <span class="rp">Rp129rb</span></strong> sebagai pilihan yang ditonjolkan; diskon promosi Ramadan / akhir tahun bisa turun ke <span class="rp">Rp99rb</span>.</li>
+      <li>Tinjau ulang setelah 3 bulan: bila konversi di atas 3%, naikkan bulanan ke <span class="rp">Rp19rb</span> untuk pengguna baru.</li>
+    </ul></div>
+</section>
+
+<section>
+  <span class="label">Langkah</span>
+  <h2>Yang perlu diputuskan sebelum rilis</h2>
+  <div class="kotak"><ul>
+    <li><strong>Slot aplikasi:</strong> KandangKu ditunda, jadi LabaKu mengisi slot ke-5.</li>
+    <li><strong>Sambungan web:</strong> pasang folder <code>server/labaku</code> di gembalausaha.online (kutipan harian + daftar usaha atas izin pengguna), lalu perbarui Data Safety & kebijakan privasi karena aplikasi kini mengumpulkan nama usaha secara opsional.</li>
+    <li><strong>Nama.</strong> "LabaKu" masih nama sementara; ada aplikasi bernama mirip "Labamu". Cek ulang sebelum membuat listing.</li>
+    <li>Repo GitHub <code>asz619/labaku</code> + secret tanda tangan, lalu build pertama lewat Actions.</li>
+    <li>Situs Google Sites kebijakan privasi khusus LabaKu.</li>
+  </ul></div>
+</section>
+
+<footer>
+  <span>Angka unduhan & rating: halaman Google Play, 5 Nov 2026. Harga Kledo: <a href="https://quasa.io/id/media/jurnal-atau-kledo-selisih-harga-besar-tetapi-gudang-bisa-membalik-pilihan">quasa.io</a>. Harga Kasir Pintar & Majoo: <a href="https://majoo.id/faq">majoo.id</a>, artikel ulasan POS. Harga CrediBook: riset BonKu 25 Sep 2026.</span>
+  <span>Perkiraan pendapatan adalah asumsi kasar untuk membandingkan tingkat harga, bukan janji hasil.</span>
+</footer>
+</main>

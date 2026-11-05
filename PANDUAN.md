@@ -1,0 +1,114 @@
+# LabaKu — Catat Keuangan Usaha & Laba Rugi
+
+Aplikasi Android (Flutter) untuk pelaku usaha mikro: catat uang masuk/keluar, saldo per dompet,
+dan laporan laba rugi otomatis. **Offline, tanpa akun, tanpa iklan.** Data di sqflite (HP saja).
+
+- applicationId: `id.labaku.app`
+- Produk langganan Play Console: `labaku_bulanan` (Rp15.000/bulan), `labaku_tahunan` (Rp129.000/tahun)
+- Kode peninjau Play (App access): `LK-5R8T-1105` (di `lib/pro.dart`, buka Pro 30 hari)
+- Coba Pro gratis 7 hari di dalam aplikasi (tanpa kartu, sekali per pemasangan)
+
+## 1. Fitur
+
+| Gratis (selamanya) | Pro |
+|---|---|
+| Catat masuk / keluar / pindah dana tanpa batas | Laporan tahunan + rincian per bulan |
+| 17 kategori bawaan (ubah nama gratis) | Grafik tren laba 6/12 bulan |
+| Laba rugi bulanan: pendapatan − HPP − biaya operasional | Laporan laba rugi PDF (untuk KUR/koperasi) |
+| Pisah uang pribadi, modal & pinjaman (tidak dihitung laba) | Ekspor transaksi ke Excel (CSV) |
+| Banding laba dengan bulan lalu | Dompet tanpa batas (gratis 2) |
+| Riwayat, cari, filter per jenis & dompet | Kategori sendiri |
+| Cadangan & pulihkan file + pengingat cadangan 7 harian | |
+| PIN, sembunyikan saldo, pengingat harian | |
+| Kutipan harian (usaha, menabung, keuangan) + bagikan ke WA | Bagikan kutipan tanpa tulisan "dari aplikasi LabaKu" |
+| Daftarkan usaha di gembalausaha.online (opsional) | |
+
+Janji: data tidak pernah dikunci — tanpa Pro semua catatan tetap bisa dilihat, ditambah, dicadangkan.
+
+### 1a. Keluhan pesaing → jawaban LabaKu (riset Play Store 5 Nov 2026)
+
+| Keluhan di ulasan | Aplikasi | Jawaban LabaKu |
+|---|---|---|
+| Data hilang setelah uninstall / ganti HP | BukuWarung (5jt+, ★3,2) | Pengingat cadangan tiap 7 hari di beranda + pulihkan 1 ketukan |
+| Aplikasi crash, data input hilang setelah bayar langganan | Catatan Keuangan Usaha UMKM (Ogestudio) | Simpan per transaksi, tanpa iklan yang mengganggu |
+| Tombol tertutup navigasi Android | BukuWarung | Tombol di dalam body + SafeArea (pola BonKu) |
+| App berubah jadi agen PPOB/EDC, fitur catat terpinggirkan | BukuWarung | Fokus satu hal: catat & laba rugi |
+| Wajib login / online | BukuWarung, Akuntansiku (cloud) | Tanpa akun, jalan offline |
+| Laporan membingungkan istilah akuntansi | Akuntansiku, Kledo | Bahasa sehari-hari: "Modal barang", "Ambil untuk pribadi" |
+
+## 2. Struktur kode
+
+```
+lib/
+  main.dart            mulai aplikasi, layar awal / PIN / Rumah
+  db.dart              tabel dompet, kategori, transaksi + hitung saldo & laba rugi
+  pro.dart             langganan Google Play + masa coba 7 hari
+  pengaturan.dart      SharedPreferences
+  cadangan.dart        cadangan JSON, pulihkan, ekspor CSV
+  laporan_pdf.dart     PDF laba rugi
+  notif.dart           pengingat harian
+  layar/               mulai, rumah (tab), beranda, riwayat, laporan, form_transaksi,
+                       dompet_layar, kategori_layar, pengaturan_layar, pro_layar, kunci_pin
+tools/siapkan_android.py   menyiapkan android/ di GitHub Actions (signing, desugaring, ikon)
+tools/buat_ikon.py         ikon launcher + Play Store + gambar fitur
+```
+
+Laba rugi ditentukan oleh **kelompok** kategori: `pendapatan`, `hpp`, `operasional`, `nonlaba`.
+
+## 3. Build (sama seperti BonKu)
+
+1. Buat repo GitHub `asz619/labaku`, push branch `main`.
+2. Isi secret `KEYSTORE_PASSWORD` dan `KEY_ALIAS` (mis. `labaku`), jalankan workflow **Buat kunci tanda tangan** sekali,
+   unduh artifact `kunci-labaku`, simpan `upload.jks` baik-baik, tempel isi `.txt` ke secret `KEYSTORE_BASE64`.
+3. Tiap push ke `main` → workflow **Build LabaKu** menghasilkan APK (coba di HP) & AAB (Play Store).
+   Version code otomatis = 100 + nomor build.
+
+Kode belum pernah dikompilasi — bila build gagal, kirim log Actions-nya.
+
+## 3a. Sambungan ke gembalausaha.online
+
+Aplikasi tetap berjalan penuh tanpa internet. Web hanya untuk dua hal:
+
+1. **Kutipan harian** — ±200 kutipan bawaan ada di `lib/kutipan_bawaan.dart`. Sehari sekali aplikasi
+   mengambil `GET /labaku/api/kutipan.php`; kutipan dari admin ikut digilir, kutipan bertanggal
+   tampil tepat di tanggalnya. Kutipan hari ini dikunci sepanjang hari (`lib/web.dart`).
+2. **Daftar usaha (opsional, atas izin)** — bila pengguna mencentang "Daftarkan usaha saya"
+   (layar awal atau Pengaturan), aplikasi mengirim `POST /labaku/api/daftar.php`
+   berisi kode acak pemasangan + nama, jenis, kota. Dimatikan → `POST /labaku/api/hapus.php`
+   (dicoba ulang otomatis bila sedang offline). Catatan keuangan TIDAK pernah dikirim.
+
+### Pemasangan di hosting (cPanel)
+
+Folder `server/labaku/` terpisah total dari Pengawalan (tidak menyentuh tabel & kode CodeIgniter).
+
+1. cPanel › MySQL Databases: buat database baru (mis. `uqfoctte_labaku`) + user, beri semua hak.
+2. phpMyAdmin › pilih database itu › Import `server/labaku/sql/labaku_pasang.sql` (aman diulang).
+3. File Manager: unggah folder `labaku` ke folder yang sama dengan `index.php` Pengawalan
+   (yang melayani gembalausaha.online), sehingga alamatnya `https://gembalausaha.online/labaku/`.
+   File yang benar-benar ada dilayani langsung; aturan rewrite CodeIgniter tidak terpengaruh.
+4. Salin `config.contoh.php` → `config.php`, isi data database.
+5. Buka `https://gembalausaha.online/labaku/admin/`, buat sandi, tempel hash ke `config.php`.
+6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[]}`.
+
+Admin: tab **Kutipan harian** (tambah banyak sekaligus, satu baris satu kutipan, opsional tanggal)
+dan tab **Usaha terdaftar** (jumlah, per jenis, unduh CSV).
+
+## 4. Sebelum rilis
+
+- [ ] Buat situs Google Sites kebijakan privasi LabaKu, isi `kebijakanPrivasi` di `lib/layar/pengaturan_layar.dart`
+- [ ] Play Console: buat app, produk langganan `labaku_bulanan` & `labaku_tahunan`
+- [ ] Data safety: **mengumpulkan** "Info pribadi › Info lainnya" (nama usaha, jenis, kota) —
+      opsional, tidak dibagikan ke pihak ketiga, dienkripsi saat dikirim (HTTPS), bisa dihapus pengguna.
+      Kebijakan privasi Google Sites wajib menyebut hal ini.
+- [ ] Pasang `server/labaku` di hosting (bagian 3a) sebelum rilis
+- [ ] App access: kode `LK-5R8T-1105`
+- [ ] Screenshot 1080×1920 (5 buah) + gambar fitur (`playstore/`)
+
+## 5. Peta jalan
+
+1. Foto nota/struk pada transaksi
+2. Transaksi berulang (sewa, gaji bulanan)
+3. Cadangan otomatis Google Drive (pakai ulang `drive.dart` BonKu)
+4. Banyak usaha dalam satu aplikasi (Pro)
+5. Stok sederhana + HPP otomatis per produk
+6. Target penjualan bulanan & anggaran biaya
