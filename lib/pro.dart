@@ -33,7 +33,20 @@ class Pro extends ChangeNotifier {
       ? DateTime.fromMillisecondsSinceEpoch(Pengaturan.cobaSampai).difference(DateTime.now()).inHours ~/ 24 + 1
       : 0;
 
-  void _hitung() => aktif = langganan || masaCoba;
+  /// Pro dari usaha bersama: HP kasir / anggota ikut Pro selama pemilik berlangganan.
+  bool get dariTim =>
+      Pengaturan.sinkronToken.isNotEmpty && DateTime.now().millisecondsSinceEpoch < Pengaturan.timProSampai;
+
+  /// Pro milik HP ini sendiri (langganan / masa coba) — yang boleh memperpanjang Pro tim.
+  bool get milikSendiri => langganan || masaCoba;
+
+  void _hitung() => aktif = milikSendiri || dariTim;
+
+  /// Hitung ulang setelah status Pro tim berubah.
+  void segarkan() {
+    _hitung();
+    notifyListeners();
+  }
 
   Future<void> init() async {
     _hitung();

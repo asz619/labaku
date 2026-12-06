@@ -7,6 +7,7 @@ import '../tema.dart';
 import '../web.dart';
 import 'komponen.dart';
 import 'rumah.dart';
+import 'sinkron_layar.dart';
 
 /// Layar pertama kali: nama usaha & uang kas yang ada sekarang. Satu layar, langsung pakai.
 class Mulai extends StatefulWidget {
@@ -35,6 +36,14 @@ class _MulaiState extends State<Mulai> {
     Web.kirimUsaha(); // tidak ditunggu; dicoba ulang otomatis bila belum tersambung
     if (!mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const Rumah()));
+  }
+
+  /// HP kasir: lewati isian awal, langsung ke layar gabung usaha.
+  void _gabung() {
+    Pengaturan.sudahMulai = true;
+    final nav = Navigator.of(context);
+    nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const Rumah()), (_) => false);
+    nav.push(MaterialPageRoute(builder: (_) => const SinkronLayar()));
   }
 
   @override
@@ -92,6 +101,12 @@ class _MulaiState extends State<Mulai> {
                     subtitle: const Text(
                         'Opsional. Hanya nama & jenis usaha yang dikirim — catatan keuangan tetap '
                         'di HP ini. Bisa dimatikan & dihapus kapan saja di Pengaturan.'),
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _gabung,
+                    icon: const Icon(Icons.qr_code_2),
+                    label: const Text('Saya kasir / punya kode undangan'),
                   ),
                 ],
               ),

@@ -12,6 +12,8 @@ import 'komponen.dart';
 import 'kunci_pin.dart';
 import 'pro_layar.dart';
 import '../web.dart';
+import '../sinkron.dart';
+import 'sinkron_layar.dart';
 
 /// Isi setelah halaman Google Sites kebijakan privasi LabaKu dibuat.
 const kebijakanPrivasi = '';
@@ -56,6 +58,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
     if (ok == true) {
       setState(() => Pengaturan.usaha = c.text);
       Web.kirimUsaha();
+      Sinkron.gantiNamaUsaha();
     }
   }
 
@@ -158,6 +161,10 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
   }
 
   Future<void> _pulihkan() async {
+    if (Sinkron.aktif) {
+      pesan(context, 'Usaha ini dipakai di banyak HP. Keluar dari usaha bersama dulu sebelum memulihkan cadangan.');
+      return;
+    }
     try {
       final m = await Cadangan.pilihFile();
       if (m == null || !mounted) return;
@@ -181,11 +188,13 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
   Widget build(BuildContext context) {
     final b = Pengaturan.backupTerakhir;
     final pro = Pro.i;
+    final kasir = Sinkron.kasir;
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          if (!kasir)
           ListTile(
             leading: const Icon(Icons.workspace_premium, color: Colors.amber),
             title: Text(pro.langganan
@@ -198,6 +207,19 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             onTap: () => ProLayar.tawarkan(context),
           ),
           _judul('Usaha'),
+          ListTile(
+            leading: const Icon(Icons.devices),
+            title: const Text('Pakai di banyak HP'),
+            subtitle: Text(Sinkron.aktif
+                ? 'Tersambung sebagai ${kasir ? 'kasir' : 'pemilik'}'
+                : 'Pemilik & kasir mencatat di HP masing-masing'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => const SinkronLayar()));
+              if (mounted) setState(() {});
+            },
+          ),
+          if (!kasir) ...[
           ListTile(
             leading: const Icon(Icons.storefront),
             title: const Text('Nama usaha'),
@@ -214,6 +236,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             title: const Text('Kategori'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KategoriLayar())),
           ),
+          ],
           _judul('Keamanan & pengingat'),
           SwitchListTile(
             secondary: const Icon(Icons.lock_outline),
@@ -243,6 +266,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             value: Pengaturan.tampilKutipan,
             onChanged: (v) => setState(() => Pengaturan.tampilKutipan = v),
           ),
+          if (!kasir)
           SwitchListTile(
             secondary: const Icon(Icons.public),
             title: const Text('Daftarkan usaha saya'),
@@ -252,7 +276,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             value: Pengaturan.daftarUsaha,
             onChanged: _daftar,
           ),
-          if (Pengaturan.daftarUsaha)
+          if (Pengaturan.daftarUsaha && !kasir)
             ListTile(
               leading: const SizedBox(),
               title: const Text('Ubah nama, jenis & kota'),
@@ -260,6 +284,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
                 if (await _profilUsaha(daftar: false)) await Web.kirimUsaha();
               },
             ),
+          if (!kasir) ...[
           _judul('Cadangan data'),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
@@ -278,6 +303,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             subtitle: const Text('Untuk pindah HP atau setelah pasang ulang'),
             onTap: _pulihkan,
           ),
+          ],
           _judul('Lainnya'),
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),
@@ -295,7 +321,8 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text('LabaKu'),
-            subtitle: Text('Catatan keuangan tersimpan hanya di HP ini. Tanpa akun, tanpa iklan.'),
+            subtitle: Text('Tanpa akun, tanpa iklan. Catatan tersimpan di HP; '
+                'di server hanya bila memakai "Pakai di banyak HP".'),
           ),
         ],
       ),

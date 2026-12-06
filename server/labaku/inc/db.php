@@ -1,6 +1,9 @@
 <?php
 // Koneksi bersama untuk API & admin LabaKu.
 
+// Samakan zona waktu PHP dengan MySQL (SET time_zone '+07:00' di bawah).
+date_default_timezone_set('Asia/Jakarta');
+
 function labaku_config(): array
 {
     static $c = null;
@@ -40,12 +43,12 @@ function labaku_json($data, int $status = 200): void
 }
 
 /** Baca badan JSON permintaan POST. */
-function labaku_masukan(): array
+function labaku_masukan(int $maks = 4096): array
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         labaku_json(['galat' => 'Harus POST'], 405);
     }
-    $raw = file_get_contents('php://input', false, null, 0, 4096);
+    $raw = file_get_contents('php://input', false, null, 0, $maks);
     $m = json_decode((string) $raw, true);
     if (!is_array($m)) {
         labaku_json(['galat' => 'JSON tidak valid'], 400);

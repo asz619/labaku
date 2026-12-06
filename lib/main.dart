@@ -9,6 +9,7 @@ import 'layar/rumah.dart';
 import 'notif.dart';
 import 'pengaturan.dart';
 import 'pro.dart';
+import 'sinkron.dart';
 import 'tema.dart';
 import 'web.dart';
 
@@ -23,9 +24,14 @@ Future<void> main() async {
   await Notif.init();
   await Notif.jadwalkan();
   // Kutipan harian & daftar usaha: saat dibuka dan tiap kali aplikasi kembali aktif.
-  _siklus = AppLifecycleListener(onResume: Web.segarkan);
+  _siklus = AppLifecycleListener(onResume: () {
+    Web.segarkan();
+    Sinkron.jalankan();
+  });
   // Tidak ditunggu: internet lambat tidak boleh menunda pemeriksaan langganan.
   Web.segarkan();
+  Sinkron.init();
+  Sinkron.jalankan();
   await Pro.i.init();
 }
 

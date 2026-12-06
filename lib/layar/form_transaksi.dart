@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../db.dart';
 import '../format.dart';
 import '../tema.dart';
+import '../sinkron.dart';
 import 'kategori_layar.dart';
 import 'komponen.dart';
 
@@ -208,6 +209,7 @@ class _FormTransaksiState extends State<FormTransaksi> {
                           selected: _kategori == k.id,
                           onSelected: (_) => setState(() => _kategori = k.id),
                         ),
+                      if (!Sinkron.kasir)
                       ActionChip(
                         avatar: const Icon(Icons.edit, size: 18),
                         label: const Text('Atur'),

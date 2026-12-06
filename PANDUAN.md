@@ -90,6 +90,22 @@ Folder `server/labaku/` terpisah total dari Pengawalan (tidak menyentuh tabel & 
 5. Buka `https://gembalausaha.online/labaku/admin/`, buat sandi, tempel hash ke `config.php`.
 6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[]}`.
 
+### Pakai di banyak HP (Pro)
+
+`POST /labaku/api/sinkron.php` (aksi: buat, gabung, pulih, undang, perangkat, cabut, keluar, dorong, tarik).
+
+- Pemilik (harus Pro) menekan **Pengaturan › Pakai di banyak HP › Saya pemilik**. Seluruh data HP itu dikirim
+  ke server, dan pemilik mendapat **kode pemulihan** (wajib disimpan, untuk masuk lagi bila HP hilang).
+- Pemilik membuat **kode undangan** 8 huruf (berlaku 24 jam, sekali pakai) untuk *kasir* atau *pemilik* lain.
+  HP baru: layar awal › "Saya kasir / punya kode undangan", atau Pengaturan › Pakai di banyak HP › Gabung.
+  Data lama di HP yang bergabung DIGANTI data usaha.
+- Kasir: tanpa tab Laporan, tanpa saldo/laba, tidak bisa mengubah dompet & kategori (juga ditolak di server).
+- Semua HP tetap mencatat offline; kirim & ambil otomatis tiap 2 menit, saat dibuka, dan 3 detik setelah mencatat.
+  Bila dua HP mengubah transaksi yang sama, yang terakhir sampai di server yang dipakai.
+- Pro pemilik berlaku untuk seluruh HP usaha. Bila langganan pemilik berhenti, server memberi tenggang 3 hari
+  lalu sinkron berhenti (data di tiap HP tetap ada).
+- Status Pro dilaporkan oleh aplikasi pemilik (belum diverifikasi ke Google Play di server).
+
 Admin: tab **Kutipan harian** (tambah banyak sekaligus, satu baris satu kutipan, opsional tanggal)
 dan tab **Usaha terdaftar** (jumlah, per jenis, unduh CSV).
 
@@ -97,8 +113,10 @@ dan tab **Usaha terdaftar** (jumlah, per jenis, unduh CSV).
 
 - [ ] Buat situs Google Sites kebijakan privasi LabaKu, isi `kebijakanPrivasi` di `lib/layar/pengaturan_layar.dart`
 - [ ] Play Console: buat app, produk langganan `labaku_bulanan` & `labaku_tahunan`
-- [ ] Data safety: **mengumpulkan** "Info pribadi › Info lainnya" (nama usaha, jenis, kota) —
-      opsional, tidak dibagikan ke pihak ketiga, dienkripsi saat dikirim (HTTPS), bisa dihapus pengguna.
+- [ ] Data safety: **mengumpulkan** "Info pribadi › Info lainnya" (nama usaha, jenis, kota) dan
+      "Info keuangan › Info keuangan lainnya" (catatan transaksi, hanya bila memakai banyak HP) —
+      opsional, tidak dibagikan ke pihak ketiga, dienkripsi saat dikirim (HTTPS).
+      Permintaan hapus data: lewat email pengembang (tulis di kebijakan privasi).
       Kebijakan privasi Google Sites wajib menyebut hal ini.
 - [ ] Pasang `server/labaku` di hosting (bagian 3a) sebelum rilis
 - [ ] App access: kode `LK-5R8T-1105`

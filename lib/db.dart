@@ -1,6 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+
+import 'pengaturan.dart';
 
 /// Jenis transaksi.
 class Jenis {
@@ -175,10 +179,24 @@ class Db {
   static Map<int, Kategori> kategori = {};
   static Map<int, Dompet> dompet = {};
 
+  /// Dipanggil setiap kali pengguna mengubah data di HP ini (dipakai Sinkron untuk mengirim).
+  static void Function()? setelahUbahLokal;
+
+  static const tabelSinkron = ['dompet', 'kategori', 'transaksi'];
+
+  /// Kode unik baris, sama di semua HP satu usaha (32 huruf heksadesimal).
+  static String uidBaru() {
+    final r = Random.secure();
+    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Penanda "belum terkirim": waktu perubahan terakhir (0 = sudah terkirim / tidak perlu dikirim).
+  static int get _kini => DateTime.now().microsecondsSinceEpoch;
+
   static Future<void> init() async {
     _db = await openDatabase(
       p.join(await getDatabasesPath(), 'labaku.db'),
-      version: 1,
+      version: 2,
       onCreate: (db, v) async {
         await db.execute('''CREATE TABLE dompet(
           id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL,
@@ -191,10 +209,51 @@ class Db {
           jumlah INTEGER NOT NULL, kategori_id INTEGER, dompet_id INTEGER NOT NULL,
           dompet_tujuan_id INTEGER, catatan TEXT)''');
         await db.execute('CREATE INDEX ix_trx_tgl ON transaksi(tanggal)');
+        await _tambahKolomSinkron(db);
         await _isiAwal(db);
+      },
+      onUpgrade: (db, lama, baru) async {
+        if (lama < 2) await _tambahKolomSinkron(db);
       },
     );
     await muatUlang();
+  }
+
+  /// Versi 2: kolom uid & kotor untuk sinkron banyak HP, serta catatan baris yang dihapus.
+  static Future<void> _tambahKolomSinkron(Database db) async {
+    for (final t in tabelSinkron) {
+      await db.execute('ALTER TABLE $t ADD COLUMN uid TEXT');
+      await db.execute('ALTER TABLE $t ADD COLUMN kotor INTEGER NOT NULL DEFAULT 0');
+      for (final r in await db.query(t, columns: ['id'])) {
+        await db.update(t, {'uid': uidBaru()}, where: 'id = ?', whereArgs: [r['id']]);
+      }
+      await db.execute('CREATE UNIQUE INDEX ux_${t}_uid ON $t(uid)');
+    }
+    await db.execute('CREATE TABLE terhapus(tabel TEXT NOT NULL, uid TEXT NOT NULL)');
+  }
+
+  /// Simpan baris (baru / ubah) sambil menandainya untuk dikirim.
+  static Future<void> _tulis(DatabaseExecutor db, String tabel, int? id, Map<String, Object?> isi) async {
+    final m = {...isi, 'kotor': _kini}..remove('id');
+    if (id == null) {
+      await db.insert(tabel, {...m, 'uid': uidBaru()});
+    } else {
+      await db.update(tabel, m, where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  /// Hapus baris; bila sinkron aktif, catat uid-nya agar HP lain ikut menghapus.
+  static Future<void> _hapus(String tabel, int id) async {
+    final r = await _db.query(tabel, columns: ['uid'], where: 'id = ?', whereArgs: [id]);
+    if (Pengaturan.sinkronToken.isNotEmpty && r.isNotEmpty && r.first['uid'] != null) {
+      await _db.insert('terhapus', {'tabel': tabel, 'uid': r.first['uid']});
+    }
+    await _db.delete(tabel, where: 'id = ?', whereArgs: [id]);
+  }
+
+  static Future<void> _selesaiLokal() async {
+    await _selesai();
+    setelahUbahLokal?.call();
   }
 
   static const kategoriBawaan = <(String, String, String, String)>[
@@ -218,9 +277,9 @@ class Db {
   ];
 
   static Future<void> _isiAwal(DatabaseExecutor db) async {
-    await db.insert('dompet', Dompet(nama: 'Kas / Tunai').keMap());
+    await _tulis(db, 'dompet', null, Dompet(nama: 'Kas / Tunai').keMap());
     for (final k in kategoriBawaan) {
-      await db.insert('kategori', Kategori(nama: k.$1, emoji: k.$2, jenis: k.$3, kelompok: k.$4).keMap());
+      await _tulis(db, 'kategori', null, Kategori(nama: k.$1, emoji: k.$2, jenis: k.$3, kelompok: k.$4).keMap());
     }
   }
 
@@ -255,12 +314,8 @@ class Db {
   static int get totalSaldo => dompetAktif.fold(0, (a, d) => a + d.saldo);
 
   static Future<void> simpanDompet(Dompet d) async {
-    if (d.id == null) {
-      await _db.insert('dompet', d.keMap());
-    } else {
-      await _db.update('dompet', d.keMap(), where: 'id = ?', whereArgs: [d.id]);
-    }
-    await _selesai();
+    await _tulis(_db, 'dompet', d.id, d.keMap());
+    await _selesaiLokal();
   }
 
   /// Hapus bila belum dipakai; bila sudah ada transaksi, dompet diarsipkan (riwayat tetap utuh).
@@ -269,11 +324,11 @@ class Db {
             'SELECT COUNT(*) FROM transaksi WHERE dompet_id = ? OR dompet_tujuan_id = ?', [d.id, d.id])) ??
         0;
     if (n == 0) {
-      await _db.delete('dompet', where: 'id = ?', whereArgs: [d.id]);
+      await _hapus('dompet', d.id!);
     } else {
-      await _db.update('dompet', {'arsip': 1}, where: 'id = ?', whereArgs: [d.id]);
+      await _db.update('dompet', {'arsip': 1, 'kotor': _kini}, where: 'id = ?', whereArgs: [d.id]);
     }
-    await _selesai();
+    await _selesaiLokal();
     return n == 0;
   }
 
@@ -283,12 +338,8 @@ class Db {
       kategori.values.where((k) => k.jenis == jenis && !k.arsip).toList();
 
   static Future<void> simpanKategori(Kategori k) async {
-    if (k.id == null) {
-      await _db.insert('kategori', k.keMap());
-    } else {
-      await _db.update('kategori', k.keMap(), where: 'id = ?', whereArgs: [k.id]);
-    }
-    await _selesai();
+    await _tulis(_db, 'kategori', k.id, k.keMap());
+    await _selesaiLokal();
   }
 
   static Future<bool> hapusKategori(Kategori k) async {
@@ -296,28 +347,24 @@ class Db {
             await _db.rawQuery('SELECT COUNT(*) FROM transaksi WHERE kategori_id = ?', [k.id])) ??
         0;
     if (n == 0) {
-      await _db.delete('kategori', where: 'id = ?', whereArgs: [k.id]);
+      await _hapus('kategori', k.id!);
     } else {
-      await _db.update('kategori', {'arsip': 1}, where: 'id = ?', whereArgs: [k.id]);
+      await _db.update('kategori', {'arsip': 1, 'kotor': _kini}, where: 'id = ?', whereArgs: [k.id]);
     }
-    await _selesai();
+    await _selesaiLokal();
     return n == 0;
   }
 
   // ---------------- Transaksi ----------------
 
   static Future<void> simpanTransaksi(Transaksi t) async {
-    if (t.id == null) {
-      await _db.insert('transaksi', t.keMap());
-    } else {
-      await _db.update('transaksi', t.keMap(), where: 'id = ?', whereArgs: [t.id]);
-    }
-    await _selesai();
+    await _tulis(_db, 'transaksi', t.id, t.keMap());
+    await _selesaiLokal();
   }
 
   static Future<void> hapusTransaksi(int id) async {
-    await _db.delete('transaksi', where: 'id = ?', whereArgs: [id]);
-    await _selesai();
+    await _hapus('transaksi', id);
+    await _selesaiLokal();
   }
 
   /// Transaksi dalam rentang [dari, sampai), terbaru di atas.
@@ -394,18 +441,207 @@ class Db {
         ((m[k] as List?) ?? const []).map((e) => Map<String, Object?>.from(e as Map)).toList();
     final d = daftar('dompet'), k = daftar('kategori'), t = daftar('transaksi');
     if (d.isEmpty) throw const FormatException('Cadangan tidak berisi dompet.');
+    // Cadangan lama (sebelum ada sinkron) belum punya uid: beri uid baru.
+    Map<String, Object?> rapikan(Map<String, Object?> r) =>
+        {...r, 'uid': r['uid'] ?? uidBaru(), 'kotor': _kini};
     await _db.transaction((tx) async {
       await tx.delete('transaksi');
       await tx.delete('kategori');
       await tx.delete('dompet');
+      await tx.delete('terhapus');
       for (final r in d) {
-        await tx.insert('dompet', r);
+        await tx.insert('dompet', rapikan(r));
       }
       for (final r in k) {
-        await tx.insert('kategori', r);
+        await tx.insert('kategori', rapikan(r));
       }
       for (final r in t) {
-        await tx.insert('transaksi', r);
+        await tx.insert('transaksi', rapikan(r));
+      }
+    });
+    await _selesai();
+  }
+
+  // ---------------- Sinkron banyak HP ----------------
+
+  static Future<Map<int, String>> _petaUid(DatabaseExecutor db, String tabel) async => {
+        for (final r in await db.query(tabel, columns: ['id', 'uid'])) r['id'] as int: r['uid'] as String,
+      };
+
+  /// Perubahan yang belum terkirim (paling banyak [batas] baris).
+  /// Setiap baris: {tabel, uid, isi, hapus, kotor}. [hanyaTransaksi] untuk HP kasir.
+  static Future<List<Map<String, Object?>>> barisKotor({int batas = 500, bool hanyaTransaksi = false}) async {
+    final out = <Map<String, Object?>>[];
+    for (final r in await _db.query('terhapus', limit: batas)) {
+      if (hanyaTransaksi && r['tabel'] != 'transaksi') continue;
+      out.add({'tabel': r['tabel'], 'uid': r['uid'], 'hapus': 1, 'kotor': -1});
+    }
+    final uidDompet = await _petaUid(_db, 'dompet');
+    final uidKategori = await _petaUid(_db, 'kategori');
+    for (final tabel in hanyaTransaksi ? const ['transaksi'] : tabelSinkron) {
+      if (out.length >= batas) break;
+      final rows = await _db.query(tabel, where: 'kotor != 0', orderBy: 'id', limit: batas - out.length);
+      for (final r in rows) {
+        final Map<String, Object?> isi = switch (tabel) {
+          'dompet' => {'nama': r['nama'], 'saldo_awal': r['saldo_awal'], 'arsip': r['arsip']},
+          'kategori' => {
+              'nama': r['nama'],
+              'emoji': r['emoji'],
+              'jenis': r['jenis'],
+              'kelompok': r['kelompok'],
+              'arsip': r['arsip'],
+            },
+          _ => {
+              'tanggal': r['tanggal'],
+              'jenis': r['jenis'],
+              'jumlah': r['jumlah'],
+              'kategori': uidKategori[r['kategori_id']],
+              'dompet': uidDompet[r['dompet_id']],
+              'dompet_tujuan': uidDompet[r['dompet_tujuan_id']],
+              'catatan': r['catatan'] ?? '',
+            },
+        };
+        out.add({'tabel': tabel, 'uid': r['uid'], 'isi': isi, 'hapus': 0, 'kotor': r['kotor']});
+      }
+    }
+    return out;
+  }
+
+  /// Tandai baris sudah terkirim — kecuali yang diubah lagi selama pengiriman berlangsung.
+  static Future<void> tandaiTerkirim(List<Map<String, Object?>> baris, {bool kasir = false}) async {
+    await _db.transaction((tx) async {
+      for (final b in baris) {
+        if (b['hapus'] == 1) {
+          await tx.delete('terhapus', where: 'tabel = ? AND uid = ?', whereArgs: [b['tabel'], b['uid']]);
+        } else {
+          await tx.update(b['tabel'] as String, {'kotor': 0},
+              where: 'uid = ? AND kotor = ?', whereArgs: [b['uid'], b['kotor']]);
+        }
+      }
+      // HP kasir tidak boleh mengubah dompet / kategori: jangan biarkan menghalangi data dari pemilik.
+      if (kasir) {
+        await tx.update('dompet', {'kotor': 0});
+        await tx.update('kategori', {'kotor': 0});
+        await tx.delete('terhapus', where: "tabel != 'transaksi'");
+      }
+    });
+  }
+
+  /// Terapkan perubahan dari HP lain (urut versi). Perubahan lokal yang belum terkirim didahulukan.
+  static Future<void> terapkan(List<Map<String, dynamic>> baris) async {
+    if (baris.isEmpty) return;
+    await _db.transaction((tx) async {
+      final uidDompet = (await _petaUid(tx, 'dompet')).map((k, v) => MapEntry(v, k));
+      final uidKategori = (await _petaUid(tx, 'kategori')).map((k, v) => MapEntry(v, k));
+
+      // Baris yang dirujuk tapi belum datang dibuat sementara; isinya ditimpa saat barisnya tiba.
+      Future<int?> rujuk(String tabel, Map<String, int> peta, Object? uid, String jenis) async {
+        if (uid is! String || uid.isEmpty) return null;
+        final ada = peta[uid];
+        if (ada != null) return ada;
+        final id = await tx.insert(
+            tabel,
+            tabel == 'dompet'
+                ? {'nama': '…', 'saldo_awal': 0, 'arsip': 0, 'uid': uid, 'kotor': 0}
+                : {
+                    'nama': '…',
+                    'emoji': '🏷️',
+                    'jenis': jenis,
+                    'kelompok': Kelompok.operasional,
+                    'arsip': 0,
+                    'uid': uid,
+                    'kotor': 0
+                  });
+        peta[uid] = id;
+        return id;
+      }
+
+      for (final b in baris) {
+        final tabel = b['tabel'] as String;
+        if (!tabelSinkron.contains(tabel)) continue;
+        final uid = b['uid'] as String;
+        final peta = tabel == 'dompet' ? uidDompet : (tabel == 'kategori' ? uidKategori : null);
+        final lokal = await tx.query(tabel, columns: ['id', 'kotor'], where: 'uid = ?', whereArgs: [uid]);
+        final id = lokal.isEmpty ? null : lokal.first['id'] as int;
+        if (id != null && lokal.first['kotor'] != 0) continue; // perubahan di HP ini belum terkirim
+
+        if (b['hapus'] == 1) {
+          if (id == null) continue;
+          if (tabel == 'transaksi') {
+            await tx.delete(tabel, where: 'id = ?', whereArgs: [id]);
+            continue;
+          }
+          // Dompet / kategori yang masih dipakai transaksi di HP ini: arsipkan saja (dan kabari HP lain).
+          final kolom = tabel == 'dompet' ? 'dompet_id = ? OR dompet_tujuan_id = ?' : 'kategori_id = ? OR -1 = ?';
+          final n = Sqflite.firstIntValue(await tx.rawQuery('SELECT COUNT(*) FROM transaksi WHERE $kolom', [id, id]));
+          if ((n ?? 0) > 0) {
+            await tx.update(tabel, {'arsip': 1, 'kotor': _kini}, where: 'id = ?', whereArgs: [id]);
+          } else {
+            await tx.delete(tabel, where: 'id = ?', whereArgs: [id]);
+            peta?.remove(uid);
+          }
+          continue;
+        }
+
+        final i = Map<String, dynamic>.from(b['isi'] as Map? ?? const {});
+        final Map<String, Object?> m;
+        if (tabel == 'dompet') {
+          m = {'nama': '${i['nama'] ?? ''}', 'saldo_awal': (i['saldo_awal'] as num?)?.toInt() ?? 0, 'arsip': i['arsip'] == 1 ? 1 : 0};
+        } else if (tabel == 'kategori') {
+          m = {
+            'nama': '${i['nama'] ?? ''}',
+            'emoji': '${i['emoji'] ?? '🏷️'}',
+            'jenis': i['jenis'] == Jenis.masuk ? Jenis.masuk : Jenis.keluar,
+            'kelompok': '${i['kelompok'] ?? Kelompok.operasional}',
+            'arsip': i['arsip'] == 1 ? 1 : 0,
+          };
+        } else {
+          final jenis = '${i['jenis'] ?? Jenis.keluar}';
+          final dompetId = await rujuk('dompet', uidDompet, i['dompet'], jenis);
+          if (dompetId == null || DateTime.tryParse('${i['tanggal']}') == null) continue;
+          m = {
+            'tanggal': '${i['tanggal']}',
+            'jenis': jenis,
+            'jumlah': (i['jumlah'] as num?)?.toInt() ?? 0,
+            'kategori_id': await rujuk('kategori', uidKategori, i['kategori'], jenis),
+            'dompet_id': dompetId,
+            'dompet_tujuan_id': await rujuk('dompet', uidDompet, i['dompet_tujuan'], jenis),
+            'catatan': '${i['catatan'] ?? ''}',
+          };
+        }
+        if (id == null) {
+          final baru = await tx.insert(tabel, {...m, 'uid': uid, 'kotor': 0});
+          peta?[uid] = baru;
+        } else {
+          await tx.update(tabel, {...m, 'kotor': 0}, where: 'id = ?', whereArgs: [id]);
+        }
+      }
+    });
+    await _selesai();
+  }
+
+  /// Pemilik baru mengaktifkan sinkron: semua data di HP ini dikirim.
+  static Future<void> tandaiSemuaKotor() async {
+    await _db.transaction((tx) async {
+      for (final t in tabelSinkron) {
+        await tx.update(t, {'kotor': _kini});
+      }
+      await tx.delete('terhapus');
+    });
+  }
+
+  /// Kosongkan lalu isi dompet & kategori bawaan (mis. kasir keluar dari usaha).
+  static Future<void> mulaiBaru() async {
+    await kosongkan();
+    await _isiAwal(_db);
+    await _selesai();
+  }
+
+  /// HP bergabung ke usaha yang sudah ada: data di HP ini diganti data usaha.
+  static Future<void> kosongkan() async {
+    await _db.transaction((tx) async {
+      for (final t in [...tabelSinkron.reversed, 'terhapus']) {
+        await tx.delete(t);
       }
     });
     await _selesai();

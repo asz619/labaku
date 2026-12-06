@@ -5,6 +5,7 @@ import '../db.dart';
 import '../format.dart';
 import '../pengaturan.dart';
 import '../pro.dart';
+import '../sinkron.dart';
 import '../tema.dart';
 import 'dompet_layar.dart';
 import 'form_transaksi.dart';
@@ -28,7 +29,8 @@ class _BerandaState extends State<Beranda> {
       appBar: AppBar(
         title: Text(Pengaturan.usaha.isEmpty ? 'LabaKu' : Pengaturan.usaha),
         actions: [
-          IconButton(
+          if (!Sinkron.kasir)
+            IconButton(
             tooltip: Pengaturan.sembunyiSaldo ? 'Tampilkan saldo' : 'Sembunyikan saldo',
             icon: Icon(Pengaturan.sembunyiSaldo ? Icons.visibility_off : Icons.visibility),
             onPressed: () => setState(() => Pengaturan.sembunyiSaldo = !Pengaturan.sembunyiSaldo),
@@ -64,10 +66,12 @@ class _BerandaState extends State<Beranda> {
         final bulanLr = s.data![1] as LabaRugi;
         final terbaru = s.data![2] as List<Transaksi>;
         final total = s.data![3] as int;
+        final kasir = Sinkron.kasir;
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            _kartuSaldo(),
+            if (Sinkron.aktif) _statusSinkron(),
+            if (kasir) _kartuKasir() else _kartuSaldo(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
@@ -92,7 +96,8 @@ class _BerandaState extends State<Beranda> {
                 ),
               ]),
             ),
-            _pengingatCadangan(total),
+            // Usaha bersama sudah tersimpan di server: pengingat cadangan file tidak perlu.
+            if (!Sinkron.aktif) _pengingatCadangan(total),
             if (Pengaturan.tampilKutipan) const KartuKutipan(),
             _judul('Hari ini'),
             Padding(
@@ -103,8 +108,9 @@ class _BerandaState extends State<Beranda> {
                 KotakAngka('Keluar', hariIniLr.totalKeluar, warnaKeluar),
               ]),
             ),
-            _judul('Bulan ${namaBulan(sekarang)}'),
-            Padding(
+            if (!kasir) _judul('Bulan ${namaBulan(sekarang)}'),
+            if (!kasir)
+              Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
                 KotakAngka('Pendapatan', bulanLr.pendapatan, warnaMasuk),
@@ -129,7 +135,7 @@ class _BerandaState extends State<Beranda> {
               )
             else
               for (final t in terbaru) TransaksiTile(t, tampilTanggal: true),
-            if (!Pro.i.aktif && total >= 20) _ajakPro(),
+            if (!Pro.i.aktif && !kasir && total >= 20) _ajakPro(),
           ],
         );
       },
@@ -142,6 +148,42 @@ class _BerandaState extends State<Beranda> {
           Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
           if (aksi != null) aksi,
         ]),
+      );
+
+  /// HP kasir: tanpa saldo & laba.
+  Widget _kartuKasir() => Card(
+        margin: const EdgeInsets.all(16),
+        color: warnaUtama,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            const Icon(Icons.point_of_sale, color: Colors.white, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(Pengaturan.namaPerangkat.isEmpty ? 'Mode kasir' : Pengaturan.namaPerangkat,
+                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text('Mode kasir — catatan dikirim ke pemilik', style: TextStyle(color: Colors.white70)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+
+  Widget _statusSinkron() => ValueListenableBuilder(
+        valueListenable: Sinkron.status,
+        builder: (c, s, _) => s.isEmpty
+            ? const SizedBox.shrink()
+            : Card(
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                color: Colors.orange.shade50,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.cloud_off_outlined, color: Colors.orange),
+                  title: Text(s),
+                  trailing: IconButton(icon: const Icon(Icons.sync), onPressed: Sinkron.jalankan),
+                ),
+              ),
       );
 
   Widget _kartuSaldo() {

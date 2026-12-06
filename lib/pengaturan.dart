@@ -82,6 +82,25 @@ class Pengaturan {
   static bool get hapusTertunda => _sp.getBool('hapus_tertunda') ?? false;
   static set hapusTertunda(bool v) => _sp.setBool('hapus_tertunda', v);
 
+  // ---------- Sinkron banyak HP (gembalausaha.online) ----------
+  static String get sinkronToken => _sp.getString('sinkron_token') ?? '';
+  static set sinkronToken(String v) => _sp.setString('sinkron_token', v);
+  /// pemilik / kasir
+  static String get sinkronPeran => _sp.getString('sinkron_peran') ?? '';
+  static set sinkronPeran(String v) => _sp.setString('sinkron_peran', v);
+  /// Versi terakhir dari server yang sudah diterapkan di HP ini.
+  static int get sinkronVersi => _sp.getInt('sinkron_versi') ?? 0;
+  static set sinkronVersi(int v) => _sp.setInt('sinkron_versi', v);
+  static int get sinkronTerakhir => _sp.getInt('sinkron_terakhir') ?? 0;
+  static set sinkronTerakhir(int v) => _sp.setInt('sinkron_terakhir', v);
+  static String get kodePulih => _sp.getString('kode_pulih') ?? '';
+  static set kodePulih(String v) => _sp.setString('kode_pulih', v);
+  static String get namaPerangkat => _sp.getString('nama_perangkat') ?? '';
+  static set namaPerangkat(String v) => _sp.setString('nama_perangkat', v.trim());
+  /// Pro milik usaha (dari langganan pemilik), berlaku untuk semua HP anggota.
+  static int get timProSampai => _sp.getInt('tim_pro_sampai') ?? 0;
+  static set timProSampai(int v) => _sp.setInt('tim_pro_sampai', v);
+
   static Map<String, dynamic> ekspor() => {'usaha': usaha, 'jenis_usaha': jenisUsaha, 'kota': kota};
 
   static void impor(Map<String, dynamic> m) {
