@@ -168,6 +168,39 @@ class LabaRugi {
       rincian.where((b) => b.kategori.kelompok == k).toList()..sort((a, b) => b.total.compareTo(a.total));
 }
 
+/// Pergerakan satu dompet dalam satu periode.
+class BarisDompet {
+  final Dompet dompet;
+  final int awal, masuk, keluar, pindahMasuk, pindahKeluar;
+  BarisDompet(this.dompet, this.awal, this.masuk, this.keluar, this.pindahMasuk, this.pindahKeluar);
+  int get akhir => awal + masuk - keluar + pindahMasuk - pindahKeluar;
+  bool get adaGerak => awal != 0 || masuk != 0 || keluar != 0 || pindahMasuk != 0 || pindahKeluar != 0;
+}
+
+/// Laporan arus kas: dari mana uang datang, ke mana uang pergi, berapa sisa di tiap dompet.
+class ArusKas {
+  final List<BarisDompet> dompet;
+  final LabaRugi lr; // rincian per kategori (untuk bagian modal / pinjaman / pribadi)
+  ArusKas(this.dompet, this.lr);
+
+  int _jumlah(int Function(BarisDompet) f) => dompet.fold(0, (a, b) => a + f(b));
+  int get awal => _jumlah((b) => b.awal);
+  int get akhir => _jumlah((b) => b.akhir);
+  int get masuk => _jumlah((b) => b.masuk);
+  int get keluar => _jumlah((b) => b.keluar);
+  int get totalPindah => _jumlah((b) => b.pindahKeluar);
+
+  int get nonLabaMasuk => lr.nonLabaMasuk;
+  int get nonLabaKeluar => lr.nonLabaKeluar;
+
+  /// Uang masuk/keluar dari kegiatan usaha (termasuk transaksi tanpa kategori).
+  int get penerimaanUsaha => masuk - nonLabaMasuk;
+  int get pembayaranUsaha => keluar - nonLabaKeluar;
+  int get arusUsaha => penerimaanUsaha - pembayaranUsaha;
+  int get arusNonLaba => nonLabaMasuk - nonLabaKeluar;
+  int get perubahan => akhir - awal;
+}
+
 class Db {
   static late Database _db;
 
@@ -415,6 +448,42 @@ class Db {
       hasil.add(BarisKategori(k, ((r['total'] ?? 0) as num).toInt(), ((r['n'] ?? 0) as num).toInt()));
     }
     return LabaRugi(hasil);
+  }
+
+  /// Arus kas periode [dari, sampai): saldo awal, masuk, keluar, pindah, saldo akhir per dompet.
+  static Future<ArusKas> arusKas(DateTime dari, DateTime sampai) async {
+    final a = dari.toIso8601String(), b = sampai.toIso8601String();
+    final awal = <int, int>{};
+    void tambah(Map<int, int> m, Object? id, Object? n) {
+      if (id is int) m[id] = (m[id] ?? 0) + ((n as num?)?.toInt() ?? 0);
+    }
+
+    // Saldo sebelum periode = saldo awal dompet + semua gerakan sebelum tanggal [dari].
+    for (final r in await _db.rawQuery('''
+        SELECT dompet_id AS d, SUM(CASE WHEN jenis = 'masuk' THEN jumlah ELSE -jumlah END) AS n
+          FROM transaksi WHERE tanggal < ? GROUP BY dompet_id
+        UNION ALL
+        SELECT dompet_tujuan_id, SUM(jumlah) FROM transaksi
+          WHERE jenis = 'pindah' AND tanggal < ? GROUP BY dompet_tujuan_id''', [a, a])) {
+      tambah(awal, r['d'], r['n']);
+    }
+    final masuk = <int, int>{}, keluar = <int, int>{}, pindahKeluar = <int, int>{}, pindahMasuk = <int, int>{};
+    for (final r in await _db.rawQuery('''
+        SELECT dompet_id AS d, jenis, SUM(jumlah) AS n FROM transaksi
+          WHERE tanggal >= ? AND tanggal < ? GROUP BY dompet_id, jenis''', [a, b])) {
+      tambah(switch (r['jenis']) { Jenis.masuk => masuk, Jenis.keluar => keluar, _ => pindahKeluar }, r['d'], r['n']);
+    }
+    for (final r in await _db.rawQuery('''
+        SELECT dompet_tujuan_id AS d, SUM(jumlah) AS n FROM transaksi
+          WHERE jenis = 'pindah' AND tanggal >= ? AND tanggal < ? GROUP BY dompet_tujuan_id''', [a, b])) {
+      tambah(pindahMasuk, r['d'], r['n']);
+    }
+    final baris = [
+      for (final d in dompet.values)
+        BarisDompet(d, d.saldoAwal + (awal[d.id] ?? 0), masuk[d.id] ?? 0, keluar[d.id] ?? 0,
+            pindahMasuk[d.id] ?? 0, pindahKeluar[d.id] ?? 0),
+    ].where((x) => !x.dompet.arsip || x.adaGerak).toList();
+    return ArusKas(baris, await labaRugi(dari, sampai));
   }
 
   /// Laba rugi tiap bulan, untuk grafik (urut lama → baru).

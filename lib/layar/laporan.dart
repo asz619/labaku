@@ -21,6 +21,7 @@ class Laporan extends StatefulWidget {
 class _LaporanState extends State<Laporan> {
   DateTime _bulan = DateTime(DateTime.now().year, DateTime.now().month);
   bool _tahunan = false;
+  bool _arus = false; // false = laba rugi, true = arus kas
 
   @override
   void initState() {
@@ -54,6 +55,11 @@ class _LaporanState extends State<Laporan> {
     await bagikanPdfLabaRugi(lr, _periode, perBulan: rinci);
   }
 
+  Future<void> _pdfArus() async {
+    if (!await _butuhPro('Laporan arus kas adalah fitur LabaKu Pro.')) return;
+    await bagikanPdfArusKas(await Db.arusKas(_dari, _sampai), _periode);
+  }
+
   Future<void> _csv() async {
     if (!await _butuhPro('Ekspor ke Excel adalah fitur LabaKu Pro.')) return;
     await Cadangan.eksporCsv(_dari, _sampai, _periode);
@@ -71,6 +77,8 @@ class _LaporanState extends State<Laporan> {
             onSelected: (v) async {
               if (v == 'pdf') {
                 await _pdf(await Db.labaRugi(_dari, _sampai));
+              } else if (v == 'arus') {
+                await _pdfArus();
               } else {
                 await _csv();
               }
@@ -79,6 +87,9 @@ class _LaporanState extends State<Laporan> {
               PopupMenuItem(
                   value: 'pdf',
                   child: Text('Laporan laba rugi (PDF)${Pro.i.aktif ? '' : ' • Pro'}')),
+              PopupMenuItem(
+                  value: 'arus',
+                  child: Text('Laporan arus kas (PDF)${Pro.i.aktif ? '' : ' • Pro'}')),
               PopupMenuItem(
                   value: 'csv',
                   child: Text('Daftar transaksi (Excel/CSV)${Pro.i.aktif ? '' : ' • Pro'}')),
@@ -94,6 +105,26 @@ class _LaporanState extends State<Laporan> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SegmentedButton<bool>(
+            segments: [
+              const ButtonSegment(value: false, label: Text('Laba rugi'), icon: Icon(Icons.trending_up)),
+              ButtonSegment(
+                  value: true,
+                  label: Text(Pro.i.aktif ? 'Arus kas' : 'Arus kas 🔒'),
+                  icon: const Icon(Icons.account_balance_wallet_outlined)),
+            ],
+            selected: {_arus},
+            onSelectionChanged: (s) async {
+              if (s.first && !await _butuhPro('Laporan arus kas (saldo awal, uang masuk-keluar, saldo akhir '
+                  'per dompet) adalah fitur LabaKu Pro.')) {
+                return;
+              }
+              setState(() => _arus = s.first);
+            },
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: SegmentedButton<bool>(
@@ -116,6 +147,9 @@ class _LaporanState extends State<Laporan> {
           label: _tahunan ? (b) => 'Tahun ${b.year}' : null,
           ubah: (b) => setState(() => _bulan = _tahunan ? DateTime(b.year, _bulan.month) : b),
         ),
+        if (_arus && Pro.i.aktif)
+          _isiArusKas()
+        else ...[
         FutureBuilder(
           future: Future.wait([
             Db.labaRugi(_dari, _sampai),
@@ -138,9 +172,107 @@ class _LaporanState extends State<Laporan> {
           },
         ),
         _grafik(),
+        ],
       ],
     );
   }
+
+  // ---------------- Arus kas ----------------
+
+  Widget _isiArusKas() => FutureBuilder<ArusKas>(
+        future: Db.arusKas(_dari, _sampai),
+        builder: (c, s) {
+          if (!s.hasData) {
+            return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+          }
+          final ak = s.data!;
+          final naik = ak.perubahan >= 0;
+          final nonLaba = ak.lr.kelompok(Kelompok.nonLaba);
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Card(
+              margin: const EdgeInsets.all(16),
+              color: naik ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Saldo akhir periode', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(rupiah(ak.akhir),
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: warnaUtama)),
+                  ),
+                  Text('${naik ? '▲ Kas bertambah' : '▼ Kas berkurang'} ${rupiah(ak.perubahan.abs())}',
+                      style: TextStyle(fontSize: 13, color: naik ? warnaLaba : warnaKeluar)),
+                  const Divider(height: 24),
+                  _baris('Saldo awal', ak.awal, tebal: true),
+                  _baris('+ Penerimaan usaha', ak.penerimaanUsaha),
+                  _baris('− Pembayaran usaha (modal barang & biaya)', ak.pembayaranUsaha),
+                  _baris('= Arus kas dari usaha', ak.arusUsaha, tebal: true),
+                  _baris('± Modal, pinjaman & pribadi', ak.arusNonLaba),
+                  _baris('= Saldo akhir', ak.akhir, tebal: true),
+                ]),
+              ),
+            ),
+            if (ak.arusUsaha < 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  '⚠️ Uang yang keluar untuk usaha lebih besar dari yang masuk. '
+                  'Cek stok yang menumpuk, piutang, atau biaya yang bisa ditekan.',
+                  style: TextStyle(fontSize: 13, color: Colors.orange.shade900),
+                ),
+              ),
+            if (nonLaba.isNotEmpty) ...[
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text('Modal, pinjaman & pribadi', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              for (final b in nonLaba)
+                ListTile(
+                  dense: true,
+                  leading: Text(b.kategori.emoji, style: const TextStyle(fontSize: 18)),
+                  title: Text('${b.kategori.nama} (${b.jumlahTransaksi}×)'),
+                  trailing: Text('${b.kategori.jenis == Jenis.masuk ? '+' : '−'}${rupiah(b.total)}',
+                      style: TextStyle(color: b.kategori.jenis == Jenis.masuk ? warnaMasuk : warnaKeluar)),
+                ),
+            ],
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+              child: Text('Per dompet', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+            for (final d in ak.dompet) _kartuDompet(d),
+            if (ak.totalPindah > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Text('Pindah dana antar dompet ${rupiah(ak.totalPindah)} — tidak mengubah total kas.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              ),
+          ]);
+        },
+      );
+
+  Widget _kartuDompet(BarisDompet d) => Card(
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(children: [
+            Row(children: [
+              Expanded(
+                child: Text('${d.dompet.nama}${d.dompet.arsip ? ' (diarsipkan)' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+              Text(rupiah(d.akhir), style: const TextStyle(fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 4),
+            _baris('Saldo awal', d.awal),
+            if (d.masuk != 0) _baris('+ Masuk', d.masuk),
+            if (d.keluar != 0) _baris('− Keluar', d.keluar),
+            if (d.pindahMasuk != 0) _baris('+ Pindahan dari dompet lain', d.pindahMasuk),
+            if (d.pindahKeluar != 0) _baris('− Dipindah ke dompet lain', d.pindahKeluar),
+          ]),
+        ),
+      );
 
   Widget _kartuLaba(LabaRugi lr, LabaRugi lalu) {
     final untung = lr.labaBersih >= 0;
