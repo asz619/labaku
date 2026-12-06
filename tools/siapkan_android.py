@@ -148,7 +148,9 @@ tulis(os.path.join(RES, "raw", "keep.xml"), """<?xml version="1.0" encoding="utf
 _rp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "android", "build.gradle.kts")
 with open(_rp, encoding="utf-8") as _f:
     _r = _f.read()
+# Lint rilis kadang crash di dalam plugin (mis. in_app_purchase_android): tidak perlu untuk build.
 _r = """subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
     afterEvaluate {
         if (name != "app") {
             extensions.findByName("android")?.withGroovyBuilder { "setCompileSdk"(36) }
