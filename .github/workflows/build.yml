@@ -48,7 +48,11 @@ jobs:
           sed -i 's/^ *//' android/key.properties
 
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+      - name: Analisis kode (galat ditampilkan sebagai anotasi)
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings > analyze.txt 2>&1 || true
+          cat analyze.txt
+          grep -E "^ *error " analyze.txt | head -20 | sed 's/^ */::error::/' || true
 
       - name: Build APK (untuk dicoba di HP) & AAB (untuk Play Store)
         run: |

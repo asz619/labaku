@@ -145,7 +145,7 @@ class Web {
     final kini = DateTime.now();
     final out = <Map<String, Object>>[];
     for (final (b, lr) in await Db.perBulan(DateTime(kini.year, kini.month), 6)) {
-      final n = lr.rincian.fold(0, (a, r) => a + r.jumlahTransaksi);
+      final n = lr.rincian.fold<int>(0, (a, r) => a + r.jumlahTransaksi);
       if (n == 0) continue;
       out.add({
         'bulan': '${b.year}-${b.month.toString().padLeft(2, '0')}',
