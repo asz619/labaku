@@ -89,6 +89,43 @@ class Web {
     }
   }
 
+  // ---------------- Info Usaha ----------------
+
+  /// Ringkasan + daftar kartu usaha. Melempar pesan yang ramah bila gagal.
+  static Future<Map<String, dynamic>> info(
+      {bool ringkas = false, String provinsi = '', String kota = '', String jenis = '', String cari = '', int hal = 0}) async {
+    final uri = Uri.parse('$alamat/info.php').replace(queryParameters: {
+      if (ringkas) 'ringkas': '1',
+      if (provinsi.isNotEmpty) 'provinsi': provinsi,
+      if (kota.isNotEmpty) 'kota': kota,
+      if (jenis.isNotEmpty) 'jenis': jenis,
+      if (cari.isNotEmpty) 'cari': cari,
+      if (hal > 0) 'hal': '$hal',
+    });
+    http.Response? r;
+    try {
+      r = await http.get(uri).timeout(_waktu);
+    } catch (_) {
+      r = null;
+    }
+    if (r == null) throw 'Belum tersambung internet.';
+    if (r.statusCode != 200) throw 'Info usaha belum tersedia (kode ${r.statusCode}).';
+    return Map<String, dynamic>.from(jsonDecode(utf8.decode(r.bodyBytes)) as Map);
+  }
+
+  static Future<bool> laporkan(int no, String alasan) async {
+    try {
+      final r = await http
+          .post(Uri.parse('$alamat/laporkan.php'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'id': idPemasangan, 'no': no, 'alasan': alasan}))
+          .timeout(_waktu);
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ---------------- Daftar usaha ----------------
 
   /// Kode acak per pemasangan. Bukan nomor HP, bukan ID perangkat.
@@ -104,7 +141,11 @@ class Web {
         'id': idPemasangan,
         'nama': Pengaturan.usaha,
         'jenis': Pengaturan.jenisUsaha,
+        'provinsi': Pengaturan.provinsi,
         'kota': Pengaturan.kota,
+        'deskripsi': Pengaturan.deskripsiUsaha,
+        'wa': Pengaturan.tampilInfo && Pengaturan.tampilWa ? Pengaturan.waUsaha : '',
+        'tampil': Pengaturan.tampilInfo,
       });
 
   /// Kirim nama usaha bila pengguna menyalakan "Daftarkan usaha". Hanya dikirim bila isinya berubah.

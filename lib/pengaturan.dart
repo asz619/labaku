@@ -13,6 +13,15 @@ const jenisUsahaPilihan = [
   'Lainnya',
 ];
 
+const provinsiPilihan = [
+  'Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi', 'Sumatera Selatan',
+  'Kepulauan Bangka Belitung', 'Bengkulu', 'Lampung', 'DKI Jakarta', 'Jawa Barat', 'Banten', 'Jawa Tengah',
+  'DI Yogyakarta', 'Jawa Timur', 'Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur', 'Kalimantan Barat',
+  'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara', 'Sulawesi Utara',
+  'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara', 'Maluku',
+  'Maluku Utara', 'Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Selatan', 'Papua Tengah', 'Papua Pegunungan',
+];
+
 /// Pengaturan disimpan di perangkat (SharedPreferences) dan dimuat sekali saat mulai.
 class Pengaturan {
   static late SharedPreferences _sp;
@@ -75,6 +84,18 @@ class Pengaturan {
   static set jenisUsaha(String v) => _sp.setString('jenis_usaha', v.trim());
   static String get kota => _sp.getString('kota') ?? '';
   static set kota(String v) => _sp.setString('kota', v.trim());
+  static String get provinsi => _sp.getString('provinsi') ?? '';
+  static set provinsi(String v) => _sp.setString('provinsi', v);
+  static String get deskripsiUsaha => _sp.getString('deskripsi_usaha') ?? '';
+  static set deskripsiUsaha(String v) => _sp.setString('deskripsi_usaha', v.trim());
+  static String get waUsaha => _sp.getString('wa_usaha') ?? '';
+  static set waUsaha(String v) => _sp.setString('wa_usaha', v.trim());
+  /// Izin kartu usaha dilihat pengguna lain di Info Usaha.
+  static bool get tampilInfo => _sp.getBool('tampil_info') ?? false;
+  static set tampilInfo(bool v) => _sp.setBool('tampil_info', v);
+  /// Izin nomor WA ikut tampil di kartu.
+  static bool get tampilWa => _sp.getBool('tampil_wa') ?? false;
+  static set tampilWa(bool v) => _sp.setBool('tampil_wa', v);
   static String get idPemasangan => _sp.getString('id_pemasangan') ?? '';
   static set idPemasangan(String v) => _sp.setString('id_pemasangan', v);
   static String get usahaTerkirim => _sp.getString('usaha_terkirim') ?? '';
@@ -101,11 +122,21 @@ class Pengaturan {
   static int get timProSampai => _sp.getInt('tim_pro_sampai') ?? 0;
   static set timProSampai(int v) => _sp.setInt('tim_pro_sampai', v);
 
-  static Map<String, dynamic> ekspor() => {'usaha': usaha, 'jenis_usaha': jenisUsaha, 'kota': kota};
+  static Map<String, dynamic> ekspor() => {
+        'usaha': usaha,
+        'jenis_usaha': jenisUsaha,
+        'provinsi': provinsi,
+        'kota': kota,
+        'deskripsi_usaha': deskripsiUsaha,
+        'wa_usaha': waUsaha,
+      };
 
   static void impor(Map<String, dynamic> m) {
     if (m['usaha'] is String) usaha = m['usaha'];
     if (m['jenis_usaha'] is String) jenisUsaha = m['jenis_usaha'];
+    if (m['provinsi'] is String) provinsi = m['provinsi'];
     if (m['kota'] is String) kota = m['kota'];
+    if (m['deskripsi_usaha'] is String) deskripsiUsaha = m['deskripsi_usaha'];
+    if (m['wa_usaha'] is String) waUsaha = m['wa_usaha'];
   }
 }

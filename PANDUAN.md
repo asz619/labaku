@@ -90,6 +90,19 @@ Folder `server/labaku/` terpisah total dari Pengawalan (tidak menyentuh tabel & 
 5. Buka `https://gembalausaha.online/labaku/admin/`, buat sandi, tempel hash ke `config.php`.
 6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[]}`.
 
+### Info Usaha (tab Info, gratis)
+
+- Profil usaha (Pengaturan › Profil usaha & Info LabaKu): nama, jenis, provinsi (daftar 38), kota,
+  deskripsi, WA. Dikirim ke `api/daftar.php`. Izin terpisah: **tampil di Info** dan **tampilkan WA**.
+- Tab Info memanggil `GET api/info.php`: jumlah usaha, jenis terbanyak, sebaran provinsi/kota,
+  daftar kartu (saring provinsi/jenis/cari). Statistik menghitung semua usaha terdaftar tanpa nama;
+  daftar hanya usaha yang mengizinkan tampil.
+- Kota dirapikan otomatis ("Kab. Bogor" / "Kota Bogor" → "Bogor") agar pemetaan tidak terpecah.
+- **Moderasi (kebijakan Play: konten buatan pengguna):** tiap kartu punya tombol Laporkan
+  (`api/laporkan.php`). 3 pelapor berbeda → kartu otomatis disembunyikan. Admin › Usaha terdaftar:
+  kotak "Dilaporkan pengguna" (Aman, tampilkan / Sembunyikan) dan tombol sembunyikan per usaha.
+- Database lama (sudah impor sebelum fitur ini): jalankan sekali `sql/labaku_ubah_info.sql`.
+
 ### Pakai di banyak HP (Pro)
 
 `POST /labaku/api/sinkron.php` (aksi: buat, gabung, pulih, undang, perangkat, cabut, keluar, dorong, tarik).
@@ -117,6 +130,8 @@ dan tab **Usaha terdaftar** (jumlah, per jenis, unduh CSV).
       "Info keuangan › Info keuangan lainnya" (catatan transaksi, hanya bila memakai banyak HP) —
       opsional, tidak dibagikan ke pihak ketiga, dienkripsi saat dikirim (HTTPS).
       Permintaan hapus data: lewat email pengembang (tulis di kebijakan privasi).
+      Profil Info Usaha (nama, kota, WA) **dibagikan ke pengguna lain** atas izin → centang "dibagikan"
+      untuk data itu, dan isi deklarasi konten buatan pengguna (UGC) di Play Console.
       Kebijakan privasi Google Sites wajib menyebut hal ini.
 - [ ] Pasang `server/labaku` di hosting (bagian 3a) sebelum rilis
 - [ ] App access: kode `LK-5R8T-1105`

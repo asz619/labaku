@@ -67,8 +67,8 @@ if ($tab === 'usaha' && isset($_GET['csv'])) {
     header('Content-Disposition: attachment; filename="labaku-usaha-' . date('Ymd') . '.csv"');
     $o = fopen('php://output', 'w');
     fwrite($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['Nama usaha', 'Jenis', 'Kota', 'Pertama daftar', 'Terakhir diperbarui'], ';');
-    foreach ($db->query('SELECT nama, jenis, kota, pertama, terakhir FROM labaku_usaha ORDER BY pertama DESC') as $r) {
+    fputcsv($o, ['No', 'Nama usaha', 'Jenis', 'Provinsi', 'Kota', 'Deskripsi', 'WA', 'Tampil di Info', 'Disembunyikan', 'Pertama daftar', 'Terakhir diperbarui'], ';');
+    foreach ($db->query('SELECT no, nama, jenis, provinsi, kota, deskripsi, wa, tampil, disembunyikan, pertama, terakhir FROM labaku_usaha ORDER BY pertama DESC') as $r) {
         fputcsv($o, array_values($r), ';');
     }
     exit;
@@ -93,6 +93,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pesan = count($baris) . ' kutipan ditambahkan.';
     } elseif ($aksi === 'saklar') {
         $db->prepare('UPDATE labaku_kutipan SET aktif = 1 - aktif WHERE id = ?')->execute([(int) $_POST['id']]);
+    } elseif ($aksi === 'sembunyi') {
+        $db->prepare('UPDATE labaku_usaha SET disembunyikan = 1 - disembunyikan WHERE no = ?')->execute([(int) $_POST['no']]);
+        $pesan = 'Status tampil usaha diubah.';
+    } elseif ($aksi === 'hapus_laporan') {
+        $db->prepare('DELETE FROM labaku_laporan WHERE usaha_no = ?')->execute([(int) $_POST['no']]);
+        $db->prepare('UPDATE labaku_usaha SET disembunyikan = 0 WHERE no = ?')->execute([(int) $_POST['no']]);
+        $pesan = 'Laporan dibersihkan, usaha ditampilkan lagi.';
     } elseif ($aksi === 'hapus') {
         $db->prepare('DELETE FROM labaku_kutipan WHERE id = ?')->execute([(int) $_POST['id']]);
         $pesan = 'Kutipan dihapus.';
@@ -162,6 +169,9 @@ $token = e($_SESSION['token']);
 <?php else:
     $total = (int) $db->query('SELECT COUNT(*) FROM labaku_usaha')->fetchColumn();
     $baru = (int) $db->query('SELECT COUNT(*) FROM labaku_usaha WHERE pertama >= CURDATE() - INTERVAL 30 DAY')->fetchColumn();
+    $dilapor = $db->query('SELECT u.no, u.nama, u.kota, u.disembunyikan, COUNT(l.id) n,
+        GROUP_CONCAT(NULLIF(l.alasan, "") SEPARATOR " | ") alasan
+        FROM labaku_laporan l JOIN labaku_usaha u ON u.no = l.usaha_no GROUP BY u.no ORDER BY n DESC LIMIT 100')->fetchAll();
     $perJenis = $db->query("SELECT IF(jenis = '', '(tidak diisi)', jenis) j, COUNT(*) n FROM labaku_usaha GROUP BY j ORDER BY n DESC")->fetchAll();
 ?>
   <div class="kotak" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
@@ -174,13 +184,48 @@ $token = e($_SESSION['token']);
     <h3 style="margin-top:0">Per jenis usaha</h3>
     <?php foreach ($perJenis as $r): ?><div><?= e($r['j']) ?>: <strong><?= (int) $r['n'] ?></strong></div><?php endforeach ?>
   </div>
-  <div class="kotak gulir">
-    <p class="redup" style="margin-top:0">Hanya usaha yang memilih "Daftarkan usaha saya" di aplikasi. Data ini tidak untuk dipublikasikan tanpa izin pemiliknya.</p>
+  <?php if ($dilapor): ?>
+  <div class="kotak gulir" style="border-color:#f59e0b">
+    <h3 style="margin-top:0">Dilaporkan pengguna</h3>
+    <p class="redup">3 pelapor berbeda → otomatis disembunyikan dari Info Usaha. Periksa lalu putuskan.</p>
     <table>
-      <tr><th>Nama usaha</th><th>Jenis</th><th>Kota</th><th>Daftar</th></tr>
+      <tr><th>Usaha</th><th>Laporan</th><th>Alasan</th><th></th></tr>
+      <?php foreach ($dilapor as $r): ?>
+        <tr class="<?= $r['disembunyikan'] ? 'mati' : '' ?>">
+          <td>#<?= (int) $r['no'] ?> <?= e($r['nama']) ?><br><small class="redup"><?= e($r['kota']) ?></small></td>
+          <td><?= (int) $r['n'] ?></td><td><small><?= e($r['alasan'] ?? '') ?></small></td>
+          <td style="white-space:nowrap">
+            <form method="post" style="display:inline"><input type="hidden" name="token" value="<?= $token ?>">
+              <input type="hidden" name="no" value="<?= (int) $r['no'] ?>"><input type="hidden" name="aksi" value="hapus_laporan">
+              <button class="ringan">Aman, tampilkan</button></form>
+            <?php if (!$r['disembunyikan']): ?>
+            <form method="post" style="display:inline"><input type="hidden" name="token" value="<?= $token ?>">
+              <input type="hidden" name="no" value="<?= (int) $r['no'] ?>"><input type="hidden" name="aksi" value="sembunyi">
+              <button class="bahaya">Sembunyikan</button></form>
+            <?php endif ?>
+          </td>
+        </tr>
+      <?php endforeach ?>
+    </table>
+  </div>
+  <?php endif ?>
+  <div class="kotak gulir">
+    <p class="redup" style="margin-top:0">Usaha yang memilih mendaftar di aplikasi. Kolom "Info" = pemilik mengizinkan kartunya dilihat pengguna lain.</p>
+    <table>
+      <tr><th>Nama usaha</th><th>Jenis</th><th>Wilayah</th><th>Info</th><th>Daftar</th><th></th></tr>
       <?php foreach ($db->query('SELECT * FROM labaku_usaha ORDER BY pertama DESC LIMIT 1000') as $u): ?>
-        <tr><td><?= e($u['nama']) ?></td><td><?= e($u['jenis']) ?></td><td><?= e($u['kota']) ?></td>
-          <td><?= e(date('d M Y', strtotime($u['pertama']))) ?></td></tr>
+        <tr class="<?= $u['disembunyikan'] ? 'mati' : '' ?>">
+          <td>#<?= (int) $u['no'] ?> <?= e($u['nama']) ?>
+            <?php if ($u['deskripsi'] !== ''): ?><br><small class="redup"><?= e($u['deskripsi']) ?></small><?php endif ?>
+            <?php if ($u['wa'] !== ''): ?><br><small>WA <?= e($u['wa']) ?></small><?php endif ?></td>
+          <td><?= e($u['jenis']) ?></td>
+          <td><?= e($u['kota']) ?><br><small class="redup"><?= e($u['provinsi']) ?></small></td>
+          <td><?= $u['tampil'] ? '✔' : '–' ?></td>
+          <td><?= e(date('d M Y', strtotime($u['pertama']))) ?></td>
+          <td><form method="post"><input type="hidden" name="token" value="<?= $token ?>">
+            <input type="hidden" name="no" value="<?= (int) $u['no'] ?>"><input type="hidden" name="aksi" value="sembunyi">
+            <button class="<?= $u['disembunyikan'] ? 'ringan' : 'bahaya' ?>"><?= $u['disembunyikan'] ? 'Tampilkan' : 'Sembunyikan' ?></button></form></td>
+        </tr>
       <?php endforeach ?>
     </table>
   </div>

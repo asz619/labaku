@@ -11,6 +11,7 @@ import 'kategori_layar.dart';
 import 'komponen.dart';
 import 'kunci_pin.dart';
 import 'pro_layar.dart';
+import 'profil_usaha_layar.dart';
 import '../web.dart';
 import '../sinkron.dart';
 import 'sinkron_layar.dart';
@@ -59,82 +60,6 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
       setState(() => Pengaturan.usaha = c.text);
       Web.kirimUsaha();
       Sinkron.gantiNamaUsaha();
-    }
-  }
-
-  /// Isi jenis usaha & kota. Mengembalikan false bila dibatalkan.
-  Future<bool> _profilUsaha({required bool daftar}) async {
-    var jenis = Pengaturan.jenisUsaha;
-    final kota = TextEditingController(text: Pengaturan.kota);
-    final nama = TextEditingController(text: Pengaturan.usaha);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => StatefulBuilder(
-        builder: (d, set) => AlertDialog(
-          title: Text(daftar ? 'Daftarkan usaha' : 'Profil usaha'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (daftar)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: Text('Yang dikirim ke gembalausaha.online hanya nama usaha, jenis usaha, dan kota. '
-                      'Catatan keuangan, saldo, dan laba TIDAK pernah dikirim.'),
-                ),
-              TextField(
-                controller: nama,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Nama usaha'),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: jenis.isEmpty || !jenisUsahaPilihan.contains(jenis) ? null : jenis,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Jenis usaha'),
-                items: [for (final j in jenisUsahaPilihan) DropdownMenuItem(value: j, child: Text(j))],
-                onChanged: (v) => set(() => jenis = v ?? ''),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: kota,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Kota / kabupaten (boleh kosong)'),
-              ),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(daftar ? 'Daftarkan' : 'Simpan')),
-          ],
-        ),
-      ),
-    );
-    if (ok != true) return false;
-    if (nama.text.trim().isEmpty) {
-      if (mounted) pesan(context, 'Isi nama usaha dulu');
-      return false;
-    }
-    setState(() {
-      Pengaturan.usaha = nama.text;
-      Pengaturan.jenisUsaha = jenis;
-      Pengaturan.kota = kota.text;
-    });
-    return true;
-  }
-
-  Future<void> _daftar(bool v) async {
-    if (v) {
-      if (!await _profilUsaha(daftar: true)) return;
-      setState(() => Pengaturan.daftarUsaha = true);
-      final ok = await Web.kirimUsaha(paksa: true);
-      if (mounted) {
-        pesan(context, ok ? 'Usaha terdaftar di gembalausaha.online' : 'Belum tersambung — akan dikirim otomatis nanti');
-      }
-    } else {
-      setState(() => Pengaturan.daftarUsaha = false);
-      final ok = await Web.hapusUsaha();
-      if (mounted) {
-        pesan(context, ok ? 'Data usaha dihapus dari gembalausaha.online' : 'Akan dihapus otomatis saat tersambung internet');
-      }
     }
   }
 
@@ -267,21 +192,18 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
             onChanged: (v) => setState(() => Pengaturan.tampilKutipan = v),
           ),
           if (!kasir)
-          SwitchListTile(
-            secondary: const Icon(Icons.public),
-            title: const Text('Daftarkan usaha saya'),
-            subtitle: Text(Pengaturan.daftarUsaha
-                ? 'Terdaftar: ${Pengaturan.usaha}${Pengaturan.kota.isEmpty ? '' : ', ${Pengaturan.kota}'}'
-                : 'Kirim nama usaha ke gembalausaha.online (opsional)'),
-            value: Pengaturan.daftarUsaha,
-            onChanged: _daftar,
-          ),
-          if (Pengaturan.daftarUsaha && !kasir)
             ListTile(
-              leading: const SizedBox(),
-              title: const Text('Ubah nama, jenis & kota'),
+              leading: const Icon(Icons.public),
+              title: const Text('Profil usaha & Info LabaKu'),
+              subtitle: Text(!Pengaturan.daftarUsaha
+                  ? 'Belum terdaftar — tampilkan usaha Anda ke pengguna LabaKu lain'
+                  : Pengaturan.tampilInfo
+                      ? 'Tampil di Info LabaKu${Pengaturan.kota.isEmpty ? '' : ' • ${Pengaturan.kota}'}'
+                      : 'Terdaftar (hanya statistik, kartu tidak ditampilkan)'),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () async {
-                if (await _profilUsaha(daftar: false)) await Web.kirimUsaha();
+                await ProfilUsahaLayar.buka(context);
+                if (mounted) setState(() {});
               },
             ),
           if (!kasir) ...[

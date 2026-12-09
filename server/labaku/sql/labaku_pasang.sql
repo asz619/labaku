@@ -14,15 +14,37 @@ CREATE TABLE IF NOT EXISTS labaku_kutipan (
   KEY ix_tanggal (tanggal)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Profil usaha yang dikirim aplikasi atas izin pengguna.
+-- id_pemasangan = rahasia milik HP (untuk ubah/hapus), TIDAK pernah ditampilkan.
+-- no = nomor publik untuk kartu di fitur Info Usaha.
 CREATE TABLE IF NOT EXISTS labaku_usaha (
   id_pemasangan CHAR(32) NOT NULL COMMENT 'Kode acak dari aplikasi, bukan ID HP',
+  no INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nama VARCHAR(100) NOT NULL,
   jenis VARCHAR(60) NOT NULL DEFAULT '',
+  provinsi VARCHAR(40) NOT NULL DEFAULT '',
   kota VARCHAR(80) NOT NULL DEFAULT '',
+  deskripsi VARCHAR(200) NOT NULL DEFAULT '',
+  wa VARCHAR(20) NOT NULL DEFAULT '' COMMENT 'Hanya bila pemilik mengizinkan tampil',
+  tampil TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Izin tampil di Info Usaha',
+  disembunyikan TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Oleh admin / banyak laporan',
   pertama DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   terakhir DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id_pemasangan),
+  UNIQUE KEY ux_no (no),
+  KEY ix_wilayah (provinsi, kota),
   KEY ix_terakhir (terakhir)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Laporan pengguna atas kartu usaha (palsu, tidak pantas, penipuan).
+CREATE TABLE IF NOT EXISTS labaku_laporan (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  usaha_no INT UNSIGNED NOT NULL,
+  pelapor CHAR(64) NOT NULL COMMENT 'SHA-256 id pemasangan pelapor',
+  alasan VARCHAR(200) NOT NULL DEFAULT '',
+  dibuat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY ux_sekali (usaha_no, pelapor)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------- Sinkron banyak HP (LabaKu Pro) ----------------

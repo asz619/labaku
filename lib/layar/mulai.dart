@@ -27,6 +27,7 @@ class _MulaiState extends State<Mulai> {
     Pengaturan.usaha = _usaha.text;
     Pengaturan.jenisUsaha = _jenis;
     Pengaturan.daftarUsaha = _daftar && _usaha.text.trim().isNotEmpty;
+    Pengaturan.tampilInfo = Pengaturan.daftarUsaha;
     final kas = Db.dompetAktif.isEmpty ? null : Db.dompetAktif.first;
     if (kas != null) {
       kas.saldoAwal = angka(_kas.text);
@@ -97,10 +98,10 @@ class _MulaiState extends State<Mulai> {
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _daftar,
                     onChanged: (v) => setState(() => _daftar = v ?? false),
-                    title: const Text('Daftarkan nama usaha saya di gembalausaha.online'),
+                    title: const Text('Tampilkan usaha saya di Info LabaKu'),
                     subtitle: const Text(
-                        'Opsional. Hanya nama & jenis usaha yang dikirim — catatan keuangan tetap '
-                        'di HP ini. Bisa dimatikan & dihapus kapan saja di Pengaturan.'),
+                        'Opsional. Nama & jenis usaha bisa dilihat pengguna LabaKu lain — catatan keuangan '
+                        'tetap di HP ini. Lengkapi kota & WhatsApp, atau hapus, kapan saja di Pengaturan.'),
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(

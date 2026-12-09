@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../sinkron.dart';
 import 'beranda.dart';
+import 'info_layar.dart';
 import 'laporan.dart';
 import 'riwayat.dart';
 
@@ -15,6 +16,7 @@ class Rumah extends StatefulWidget {
 
 class _RumahState extends State<Rumah> {
   int _tab = 0;
+  bool _infoDibuka = false; // tab Info baru memuat data dari internet saat pertama dibuka
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +24,10 @@ class _RumahState extends State<Rumah> {
       valueListenable: Sinkron.peranBerubah,
       builder: (c, _, __) {
         final kasir = Sinkron.kasir;
-        final tab = kasir && _tab > 1 ? 0 : _tab;
+        final jumlahTab = kasir ? 3 : 4;
+        final tab = _tab >= jumlahTab ? 0 : _tab;
+        final tabInfo = jumlahTab - 1;
+        if (tab == tabInfo) _infoDibuka = true;
         return Scaffold(
           body: IndexedStack(
             index: tab,
@@ -30,6 +35,7 @@ class _RumahState extends State<Rumah> {
               Beranda(keRiwayat: () => setState(() => _tab = 1)),
               const Riwayat(),
               if (!kasir) const Laporan(),
+              _infoDibuka ? const InfoLayar() : const SizedBox.shrink(),
             ],
           ),
           bottomNavigationBar: NavigationBar(
@@ -43,6 +49,8 @@ class _RumahState extends State<Rumah> {
               if (!kasir)
                 const NavigationDestination(
                     icon: Icon(Icons.insert_chart_outlined), selectedIcon: Icon(Icons.insert_chart), label: 'Laporan'),
+              const NavigationDestination(
+                  icon: Icon(Icons.explore_outlined), selectedIcon: Icon(Icons.explore), label: 'Info'),
             ],
           ),
         );
