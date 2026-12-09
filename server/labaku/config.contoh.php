@@ -5,6 +5,6 @@ return [
     'db_nama' => 'uqfoctte_labaku',
     'db_user' => 'uqfoctte_labaku',
     'db_pass' => 'GANTI_SANDI_DB',
-    // Sandi halaman admin. Buat hash-nya: buka /labaku/admin/?hash=sandi-anda (hanya bila belum diisi).
+    // Sandi halaman admin: biarkan kosong, buka /labaku/admin/, ketik sandi -> salin hash yang muncul ke sini.
     'admin_hash' => '',
 ];

@@ -36,6 +36,19 @@ CREATE TABLE IF NOT EXISTS labaku_usaha (
   KEY ix_terakhir (terakhir)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Ringkasan laba bulanan (hanya untuk admin, atas izin pemilik).
+CREATE TABLE IF NOT EXISTS labaku_laba (
+  id_pemasangan CHAR(32) NOT NULL,
+  bulan CHAR(7) NOT NULL COMMENT 'YYYY-MM',
+  pendapatan BIGINT NOT NULL DEFAULT 0,
+  biaya BIGINT NOT NULL DEFAULT 0 COMMENT 'HPP + operasional',
+  laba BIGINT NOT NULL DEFAULT 0 COMMENT 'Laba bersih',
+  transaksi INT UNSIGNED NOT NULL DEFAULT 0,
+  diperbarui DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_pemasangan, bulan),
+  KEY ix_bulan (bulan)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Laporan pengguna atas kartu usaha (palsu, tidak pantas, penipuan).
 CREATE TABLE IF NOT EXISTS labaku_laporan (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,

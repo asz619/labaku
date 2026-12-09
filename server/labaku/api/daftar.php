@@ -1,6 +1,8 @@
 <?php
 // POST {id, nama, jenis, provinsi, kota, deskripsi, wa, tampil}: simpan / perbarui profil usaha
-// yang memilih mendaftar dari aplikasi LabaKu. Tidak menyimpan alamat IP maupun data keuangan.
+// yang memilih mendaftar dari aplikasi LabaKu. Tidak menyimpan alamat IP.
+// Opsional {laba_izin, laba:[{bulan, pendapatan, biaya, laba, transaksi}]}: ringkasan laba bulanan,
+// hanya bila pemilik mengizinkan; disimpan di labaku_laba dan HANYA ditampilkan di halaman admin.
 require __DIR__ . '/../inc/db.php';
 
 const LK_PROVINSI = [
@@ -32,7 +34,7 @@ function lk_wa(string $s): string
     return preg_match('/^628\d{7,12}$/', $d) ? $d : '';
 }
 
-$m = labaku_masukan();
+$m = labaku_masukan(8192);
 $id = $m['id'] ?? '';
 $nama = labaku_teks($m['nama'] ?? '', 100);
 if (!labaku_id_valid($id) || $nama === '') {
@@ -51,6 +53,28 @@ try {
         $id, $nama, labaku_teks($m['jenis'] ?? '', 60), $provinsi, lk_kota((string) ($m['kota'] ?? '')),
         labaku_teks($m['deskripsi'] ?? '', 200), lk_wa((string) ($m['wa'] ?? '')), empty($m['tampil']) ? 0 : 1,
     ]);
+
+    $db = labaku_db();
+    if (empty($m['laba_izin'])) {
+        // Izin dicabut / tidak diberikan: buang semua ringkasan laba usaha ini.
+        $db->prepare('DELETE FROM labaku_laba WHERE id_pemasangan = ?')->execute([$id]);
+    } elseif (is_array($m['laba'] ?? null)) {
+        $simpan = $db->prepare(
+            'REPLACE INTO labaku_laba (id_pemasangan, bulan, pendapatan, biaya, laba, transaksi) VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $batas = 1e15; // angka rupiah yang masuk akal
+        foreach (array_slice($m['laba'], 0, 12) as $b) {
+            if (!is_array($b) || !preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', (string) ($b['bulan'] ?? ''))) {
+                continue;
+            }
+            $angka = [];
+            foreach (['pendapatan', 'biaya', 'laba', 'transaksi'] as $k) {
+                $v = $b[$k] ?? 0;
+                $angka[$k] = is_numeric($v) && abs((float) $v) < $batas ? (int) $v : 0;
+            }
+            $simpan->execute([$id, $b['bulan'], $angka['pendapatan'], $angka['biaya'], $angka['laba'], max(0, $angka['transaksi'])]);
+        }
+    }
 } catch (Throwable $e) {
     labaku_json(['galat' => 'Basis data tidak tersedia'], 503);
 }

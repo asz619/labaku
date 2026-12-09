@@ -25,6 +25,7 @@ class _ProfilUsahaLayarState extends State<ProfilUsahaLayar> {
   String _provinsi = provinsiPilihan.contains(Pengaturan.provinsi) ? Pengaturan.provinsi : '';
   bool _tampil = Pengaturan.daftarUsaha ? Pengaturan.tampilInfo : true;
   bool _tampilWa = Pengaturan.tampilWa;
+  bool _kirimLaba = Pengaturan.kirimLaba;
   bool _proses = false;
 
   Future<void> _simpan() async {
@@ -50,6 +51,7 @@ class _ProfilUsahaLayarState extends State<ProfilUsahaLayar> {
     Pengaturan.waUsaha = _wa.text;
     Pengaturan.tampilInfo = _tampil;
     Pengaturan.tampilWa = _tampilWa;
+    Pengaturan.kirimLaba = _kirimLaba;
     Pengaturan.daftarUsaha = true;
     if (ganti) Sinkron.gantiNamaUsaha();
     final ok = await Web.kirimUsaha(paksa: true);
@@ -66,6 +68,7 @@ class _ProfilUsahaLayarState extends State<ProfilUsahaLayar> {
     setState(() => _proses = true);
     Pengaturan.daftarUsaha = false;
     Pengaturan.tampilInfo = false;
+    Pengaturan.kirimLaba = false;
     final terhapus = await Web.hapusUsaha();
     if (!mounted) return;
     pesan(context, terhapus ? 'Profil usaha dihapus dari server' : 'Akan dihapus otomatis saat tersambung internet');
@@ -140,10 +143,22 @@ class _ProfilUsahaLayarState extends State<ProfilUsahaLayar> {
                 decoration: const InputDecoration(labelText: 'Nomor WhatsApp usaha', hintText: '08xxxxxxxxxx'),
               ),
           ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _kirimLaba,
+            onChanged: (v) => setState(() => _kirimLaba = v),
+            title: const Text('Kirim ringkasan laba bulanan ke admin LabaKu'),
+            subtitle: const Text('Hanya total pendapatan, biaya, dan laba per bulan (6 bulan terakhir). '
+                'RAHASIA: hanya dilihat admin LabaKu untuk memahami perkembangan usaha pengguna, '
+                'tidak pernah ditampilkan ke pengguna lain. Rincian transaksi & saldo tidak dikirim.'),
+          ),
           const SizedBox(height: 16),
           Text(
-            'Yang dikirim ke gembalausaha.online hanya isi halaman ini. Catatan keuangan, saldo, dan laba '
-            'TIDAK ikut dikirim. Bisa dihapus kapan saja.',
+            _kirimLaba
+                ? 'Yang dikirim ke gembalausaha.online: isi halaman ini + ringkasan laba bulanan. '
+                    'Rincian transaksi dan saldo TIDAK dikirim. Matikan atau hapus kapan saja.'
+                : 'Yang dikirim ke gembalausaha.online hanya isi halaman ini. Catatan keuangan, saldo, dan laba '
+                    'TIDAK ikut dikirim. Bisa dihapus kapan saja.',
             style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
           ),
           const SizedBox(height: 16),

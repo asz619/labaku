@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'db.dart';
 import 'format.dart';
 import 'kutipan_bawaan.dart';
 import 'pengaturan.dart';
@@ -137,7 +138,27 @@ class Web {
     return Pengaturan.idPemasangan;
   }
 
-  static String get _isiUsaha => jsonEncode({
+  /// Ringkasan laba 6 bulan terakhir (bulan berjalan termasuk) — hanya bila pemilik mengizinkan.
+  /// Kasir tidak mengirim: pemilik usaha yang melaporkan.
+  static Future<List<Map<String, Object>>> _ringkasanLaba() async {
+    if (!Pengaturan.kirimLaba || Pengaturan.sinkronPeran == 'kasir') return [];
+    final kini = DateTime.now();
+    final out = <Map<String, Object>>[];
+    for (final (b, lr) in await Db.perBulan(DateTime(kini.year, kini.month), 6)) {
+      final n = lr.rincian.fold(0, (a, r) => a + r.jumlahTransaksi);
+      if (n == 0) continue;
+      out.add({
+        'bulan': '${b.year}-${b.month.toString().padLeft(2, '0')}',
+        'pendapatan': lr.pendapatan,
+        'biaya': lr.hpp + lr.operasional,
+        'laba': lr.labaBersih,
+        'transaksi': n,
+      });
+    }
+    return out;
+  }
+
+  static Future<String> _isiUsaha() async => jsonEncode({
         'id': idPemasangan,
         'nama': Pengaturan.usaha,
         'jenis': Pengaturan.jenisUsaha,
@@ -146,12 +167,14 @@ class Web {
         'deskripsi': Pengaturan.deskripsiUsaha,
         'wa': Pengaturan.tampilInfo && Pengaturan.tampilWa ? Pengaturan.waUsaha : '',
         'tampil': Pengaturan.tampilInfo,
+        'laba_izin': Pengaturan.kirimLaba,
+        'laba': await _ringkasanLaba(),
       });
 
   /// Kirim nama usaha bila pengguna menyalakan "Daftarkan usaha". Hanya dikirim bila isinya berubah.
   static Future<bool> kirimUsaha({bool paksa = false}) async {
     if (!Pengaturan.daftarUsaha || Pengaturan.usaha.isEmpty) return false;
-    final isi = _isiUsaha;
+    final isi = await _isiUsaha();
     if (!paksa && Pengaturan.usahaTerkirim == isi) return true;
     try {
       final r = await http

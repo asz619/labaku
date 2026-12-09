@@ -61,15 +61,29 @@ if (empty($_SESSION['masuk'])) {
 $db = labaku_db();
 $tab = ($_GET['tab'] ?? 'kutipan') === 'usaha' ? 'usaha' : 'kutipan';
 
+$bulanIni = date('Y-m');
+$bulanLalu = date('Y-m', strtotime(date('Y-m-01') . ' -1 month'));
+function rp($n): string
+{
+    return ($n < 0 ? '-' : '') . 'Rp' . number_format(abs((int) $n), 0, ',', '.');
+}
+// Laba bulan ini & bulan lalu tiap usaha (hanya yang mengizinkan kirim ringkasan laba).
+$sqlLaba = "SELECT u.*, a.pendapatan p1, a.laba l1, b.pendapatan p2, b.laba l2
+    FROM labaku_usaha u
+    LEFT JOIN labaku_laba a ON a.id_pemasangan = u.id_pemasangan AND a.bulan = '$bulanIni'
+    LEFT JOIN labaku_laba b ON b.id_pemasangan = u.id_pemasangan AND b.bulan = '$bulanLalu'";
+
 // ---------- Unduh CSV usaha ----------
 if ($tab === 'usaha' && isset($_GET['csv'])) {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="labaku-usaha-' . date('Ymd') . '.csv"');
     $o = fopen('php://output', 'w');
     fwrite($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['No', 'Nama usaha', 'Jenis', 'Provinsi', 'Kota', 'Deskripsi', 'WA', 'Tampil di Info', 'Disembunyikan', 'Pertama daftar', 'Terakhir diperbarui'], ';');
-    foreach ($db->query('SELECT no, nama, jenis, provinsi, kota, deskripsi, wa, tampil, disembunyikan, pertama, terakhir FROM labaku_usaha ORDER BY pertama DESC') as $r) {
-        fputcsv($o, array_values($r), ';');
+    fputcsv($o, ['No', 'Nama usaha', 'Jenis', 'Provinsi', 'Kota', 'Deskripsi', 'WA', 'Tampil di Info', 'Disembunyikan', 'Pertama daftar', 'Terakhir diperbarui',
+        "Pendapatan $bulanIni", "Laba $bulanIni", "Pendapatan $bulanLalu", "Laba $bulanLalu"], ';');
+    foreach ($db->query($sqlLaba . ' ORDER BY u.pertama DESC') as $r) {
+        fputcsv($o, [$r['no'], $r['nama'], $r['jenis'], $r['provinsi'], $r['kota'], $r['deskripsi'], $r['wa'],
+            $r['tampil'], $r['disembunyikan'], $r['pertama'], $r['terakhir'], $r['p1'], $r['l1'], $r['p2'], $r['l2']], ';');
     }
     exit;
 }
@@ -173,6 +187,12 @@ $token = e($_SESSION['token']);
         GROUP_CONCAT(NULLIF(l.alasan, "") SEPARATOR " | ") alasan
         FROM labaku_laporan l JOIN labaku_usaha u ON u.no = l.usaha_no GROUP BY u.no ORDER BY n DESC LIMIT 100')->fetchAll();
     $perJenis = $db->query("SELECT IF(jenis = '', '(tidak diisi)', jenis) j, COUNT(*) n FROM labaku_usaha GROUP BY j ORDER BY n DESC")->fetchAll();
+    $ringLaba = $db->query("SELECT COUNT(*) n, SUM(l.pendapatan) p, SUM(l.laba) l, SUM(l.laba < 0) rugi
+        FROM labaku_laba l JOIN labaku_usaha u ON u.id_pemasangan = l.id_pemasangan WHERE l.bulan = '$bulanLalu'")->fetch();
+    $labaJenis = $db->query("SELECT IF(u.jenis = '', '(tidak diisi)', u.jenis) j, COUNT(*) n, AVG(l.laba) rata,
+        AVG(IF(l.pendapatan > 0, l.laba / l.pendapatan * 100, NULL)) margin
+        FROM labaku_laba l JOIN labaku_usaha u ON u.id_pemasangan = l.id_pemasangan
+        WHERE l.bulan = '$bulanLalu' GROUP BY j ORDER BY n DESC")->fetchAll();
 ?>
   <div class="kotak" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
     <div><div class="redup">Total usaha terdaftar</div><div style="font-size:28px;font-weight:700"><?= $total ?></div></div>
@@ -183,6 +203,28 @@ $token = e($_SESSION['token']);
   <div class="kotak">
     <h3 style="margin-top:0">Per jenis usaha</h3>
     <?php foreach ($perJenis as $r): ?><div><?= e($r['j']) ?>: <strong><?= (int) $r['n'] ?></strong></div><?php endforeach ?>
+  </div>
+  <div class="kotak gulir">
+    <h3 style="margin-top:0">Laba usaha — <?= e($bulanLalu) ?> (bulan penuh terakhir)</h3>
+    <p class="redup">Hanya dari usaha yang mengizinkan "Kirim ringkasan laba ke admin". Rahasia: tidak pernah ditampilkan ke pengguna lain.</p>
+    <?php if ((int) $ringLaba['n'] === 0): ?>
+      <p>Belum ada data.</p>
+    <?php else: ?>
+      <div style="display:flex;gap:24px;flex-wrap:wrap">
+        <div><div class="redup">Usaha melapor</div><strong><?= (int) $ringLaba['n'] ?></strong></div>
+        <div><div class="redup">Total pendapatan</div><strong><?= rp($ringLaba['p']) ?></strong></div>
+        <div><div class="redup">Total laba bersih</div><strong><?= rp($ringLaba['l']) ?></strong></div>
+        <div><div class="redup">Rata-rata laba</div><strong><?= rp($ringLaba['l'] / $ringLaba['n']) ?></strong></div>
+        <div><div class="redup">Usaha rugi</div><strong><?= (int) $ringLaba['rugi'] ?></strong></div>
+      </div>
+      <table style="margin-top:12px">
+        <tr><th>Jenis</th><th>Usaha</th><th>Rata-rata laba</th><th>Rata-rata margin</th></tr>
+        <?php foreach ($labaJenis as $r): ?>
+          <tr><td><?= e($r['j']) ?></td><td><?= (int) $r['n'] ?></td><td><?= rp($r['rata']) ?></td>
+            <td><?= $r['margin'] === null ? '–' : number_format((float) $r['margin'], 1, ',', '.') . '%' ?></td></tr>
+        <?php endforeach ?>
+      </table>
+    <?php endif ?>
   </div>
   <?php if ($dilapor): ?>
   <div class="kotak gulir" style="border-color:#f59e0b">
@@ -210,10 +252,10 @@ $token = e($_SESSION['token']);
   </div>
   <?php endif ?>
   <div class="kotak gulir">
-    <p class="redup" style="margin-top:0">Usaha yang memilih mendaftar di aplikasi. Kolom "Info" = pemilik mengizinkan kartunya dilihat pengguna lain.</p>
+    <p class="redup" style="margin-top:0">Usaha yang memilih mendaftar di aplikasi. Kolom "Info" = pemilik mengizinkan kartunya dilihat pengguna lain. Kolom laba hanya terlihat di sini ("–" = pemilik tidak mengizinkan / belum ada transaksi).</p>
     <table>
-      <tr><th>Nama usaha</th><th>Jenis</th><th>Wilayah</th><th>Info</th><th>Daftar</th><th></th></tr>
-      <?php foreach ($db->query('SELECT * FROM labaku_usaha ORDER BY pertama DESC LIMIT 1000') as $u): ?>
+      <tr><th>Nama usaha</th><th>Jenis</th><th>Wilayah</th><th>Info</th><th>Laba <?= e($bulanIni) ?><br><small class="redup">berjalan</small></th><th>Laba <?= e($bulanLalu) ?></th><th>Daftar</th><th></th></tr>
+      <?php foreach ($db->query($sqlLaba . ' ORDER BY u.pertama DESC LIMIT 1000') as $u): ?>
         <tr class="<?= $u['disembunyikan'] ? 'mati' : '' ?>">
           <td>#<?= (int) $u['no'] ?> <?= e($u['nama']) ?>
             <?php if ($u['deskripsi'] !== ''): ?><br><small class="redup"><?= e($u['deskripsi']) ?></small><?php endif ?>
@@ -221,6 +263,11 @@ $token = e($_SESSION['token']);
           <td><?= e($u['jenis']) ?></td>
           <td><?= e($u['kota']) ?><br><small class="redup"><?= e($u['provinsi']) ?></small></td>
           <td><?= $u['tampil'] ? '✔' : '–' ?></td>
+          <?php foreach ([['p1', 'l1'], ['p2', 'l2']] as [$p, $l]): ?>
+            <td style="white-space:nowrap"><?php if ($u[$l] === null): ?><span class="redup">–</span><?php else: ?>
+              <strong style="color:<?= $u[$l] < 0 ? '#dc2626' : '#15803d' ?>"><?= rp($u[$l]) ?></strong>
+              <br><small class="redup">omzet <?= rp($u[$p]) ?></small><?php endif ?></td>
+          <?php endforeach ?>
           <td><?= e(date('d M Y', strtotime($u['pertama']))) ?></td>
           <td><form method="post"><input type="hidden" name="token" value="<?= $token ?>">
             <input type="hidden" name="no" value="<?= (int) $u['no'] ?>"><input type="hidden" name="aksi" value="sembunyi">

@@ -96,6 +96,9 @@ class Pengaturan {
   /// Izin nomor WA ikut tampil di kartu.
   static bool get tampilWa => _sp.getBool('tampil_wa') ?? false;
   static set tampilWa(bool v) => _sp.setBool('tampil_wa', v);
+  /// Izin kirim ringkasan laba bulanan ke admin LabaKu (tidak pernah tampil ke pengguna lain).
+  static bool get kirimLaba => _sp.getBool('kirim_laba') ?? false;
+  static set kirimLaba(bool v) => _sp.setBool('kirim_laba', v);
   static String get idPemasangan => _sp.getString('id_pemasangan') ?? '';
   static set idPemasangan(String v) => _sp.setString('id_pemasangan', v);
   static String get usahaTerkirim => _sp.getString('usaha_terkirim') ?? '';

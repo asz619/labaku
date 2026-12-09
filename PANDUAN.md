@@ -75,7 +75,12 @@ Aplikasi tetap berjalan penuh tanpa internet. Web hanya untuk dua hal:
 2. **Daftar usaha (opsional, atas izin)** — bila pengguna mencentang "Daftarkan usaha saya"
    (layar awal atau Pengaturan), aplikasi mengirim `POST /labaku/api/daftar.php`
    berisi kode acak pemasangan + nama, jenis, kota. Dimatikan → `POST /labaku/api/hapus.php`
-   (dicoba ulang otomatis bila sedang offline). Catatan keuangan TIDAK pernah dikirim.
+   (dicoba ulang otomatis bila sedang offline). Rincian transaksi & saldo TIDAK pernah dikirim.
+3. **Ringkasan laba ke admin (opsional, izin terpisah, default mati)** — Profil usaha ›
+   "Kirim ringkasan laba bulanan ke admin LabaKu": total pendapatan, biaya, laba, jumlah transaksi
+   per bulan (6 bulan terakhir) ikut dalam `daftar.php`, disimpan di tabel `labaku_laba`.
+   Hanya tampil di Admin › Usaha terdaftar (+ CSV); `info.php` tidak pernah membacanya.
+   Izin dimatikan → server menghapus semua ringkasan usaha itu. Kasir tidak mengirim.
 
 ### Pemasangan di hosting (cPanel)
 
@@ -87,8 +92,12 @@ Folder `server/labaku/` terpisah total dari Pengawalan (tidak menyentuh tabel & 
    (yang melayani gembalausaha.online), sehingga alamatnya `https://gembalausaha.online/labaku/`.
    File yang benar-benar ada dilayani langsung; aturan rewrite CodeIgniter tidak terpengaruh.
 4. Salin `config.contoh.php` → `config.php`, isi data database.
+   Di hosting ini web root Pengawalan adalah `public_html/website_6b234ceb/public/` → folder
+   `labaku` harus berada di dalam `public/`.
 5. Buka `https://gembalausaha.online/labaku/admin/`, buat sandi, tempel hash ke `config.php`.
-6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[]}`.
+6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[...]}`.
+7. Database yang dipasang sebelum fitur laba: import sekali `sql/labaku_laba.sql`.
+8. Isi kutipan awal (300 kutipan): import `sql/labaku_kutipan_isi.sql` (aman diulang).
 
 ### Info Usaha (tab Info, gratis)
 
@@ -133,7 +142,8 @@ dan tab **Usaha terdaftar** (jumlah, per jenis, unduh CSV).
       Profil Info Usaha (nama, kota, WA) **dibagikan ke pengguna lain** atas izin → centang "dibagikan"
       untuk data itu, dan isi deklarasi konten buatan pengguna (UGC) di Play Console.
       Kebijakan privasi Google Sites wajib menyebut hal ini.
-- [ ] Pasang `server/labaku` di hosting (bagian 3a) sebelum rilis
+- [x] Pasang `server/labaku` di hosting (bagian 3a)
+- [ ] Data Safety: "Info keuangan — dikumpulkan, opsional, tidak dibagikan" (ringkasan laba ke admin)
 - [ ] App access: kode `LK-5R8T-1105`
 - [ ] Screenshot 1080×1920 (5 buah) + gambar fitur (`playstore/`)
 

@@ -11,3 +11,5 @@ ios/
 *.keystore
 key.properties
 server/labaku/config.php
+
+server/*.zip
