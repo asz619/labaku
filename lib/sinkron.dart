@@ -207,6 +207,12 @@ class Sinkron {
     await _lepas(hapusData: hapusData);
   }
 
+  /// Pemilik: hapus usaha bersama & semua datanya dari server. Data di HP ini tetap ada.
+  static Future<void> hapusDariServer() async {
+    await _kirim({'aksi': 'hapus_usaha'});
+    await _lepas(hapusData: false);
+  }
+
   static Future<void> _lepas({required bool hapusData}) async {
     Pengaturan.sinkronToken = '';
     Pengaturan.sinkronPeran = '';

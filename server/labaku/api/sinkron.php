@@ -157,6 +157,20 @@ try {
             $db->prepare('UPDATE lk_perangkat SET dicabut = 1 WHERE id = ?')->execute([$p['id']]);
             labaku_json(['ok' => true]);
 
+        case 'hapus_usaha':
+            // Pemilik menghapus usaha bersama beserta SEMUA data keuangannya dari server.
+            // Data di masing-masing HP tidak disentuh; HP lain otomatis terputus (token tidak berlaku).
+            $p = lk_perangkat($db, $m);
+            lk_wajib_pemilik($p);
+            $b = $p['bisnis_id'];
+            $db->beginTransaction();
+            foreach (['lk_data', 'lk_undangan', 'lk_perangkat'] as $t) {
+                $db->prepare("DELETE FROM $t WHERE bisnis_id = ?")->execute([$b]);
+            }
+            $db->prepare('DELETE FROM lk_bisnis WHERE id = ?')->execute([$b]);
+            $db->commit();
+            labaku_json(['ok' => true]);
+
         case 'ganti_nama':
             $p = lk_perangkat($db, $m);
             lk_wajib_pemilik($p);

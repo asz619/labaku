@@ -207,6 +207,21 @@ class _SinkronLayarState extends State<SinkronLayar> {
     await _jalan(() => Sinkron.keluar(hapusData: kasir));
   }
 
+  Future<void> _hapusServer() async {
+    final ok = await konfirmasi(
+        context,
+        'Hapus data usaha dari server?',
+        'Semua catatan usaha ini dihapus PERMANEN dari gembalausaha.online dan semua HP lain terputus. '
+            'Data di HP ini tetap ada. Tidak bisa dibatalkan.',
+        ya: 'Hapus dari server',
+        bahaya: true);
+    if (!ok) return;
+    await _jalan(() async {
+      await Sinkron.hapusDariServer();
+      if (mounted) pesan(context, 'Data usaha sudah dihapus dari server');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -328,6 +343,13 @@ class _SinkronLayarState extends State<SinkronLayar> {
           title: const Text('Keluar dari usaha bersama', style: TextStyle(color: Colors.red)),
           onTap: _keluar,
         ),
+        if (Sinkron.pemilik)
+          ListTile(
+            leading: const Icon(Icons.delete_forever, color: Colors.red),
+            title: const Text('Hapus data usaha dari server', style: TextStyle(color: Colors.red)),
+            subtitle: const Text('Menghapus semua catatan di gembalausaha.online. Data di HP ini tetap.'),
+            onTap: _hapusServer,
+          ),
       ]),
     );
   }

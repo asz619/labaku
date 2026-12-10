@@ -98,6 +98,9 @@ Folder `server/labaku/` terpisah total dari Pengawalan (tidak menyentuh tabel & 
 6. Cek `https://gembalausaha.online/labaku/api/kutipan.php` menampilkan `{"kutipan":[...]}`.
 7. Database yang dipasang sebelum fitur laba: import sekali `sql/labaku_laba.sql`.
 8. Isi kutipan awal (300 kutipan): import `sql/labaku_kutipan_isi.sql` (aman diulang).
+9. Kebijakan privasi: `labaku/privasi.html` → https://gembalausaha.online/labaku/privasi.html
+   (sudah dipasang di Pengaturan aplikasi; tempel URL yang sama di Play Console › Kebijakan aplikasi).
+   Perbarui halaman ini setiap ada fitur baru yang mengirim data.
 
 ### Info Usaha (tab Info, gratis)
 

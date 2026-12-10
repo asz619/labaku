@@ -17,7 +17,7 @@ import '../sinkron.dart';
 import 'sinkron_layar.dart';
 
 /// Isi setelah halaman Google Sites kebijakan privasi LabaKu dibuat.
-const kebijakanPrivasi = '';
+const kebijakanPrivasi = 'https://gembalausaha.online/labaku/privasi.html';
 
 class PengaturanLayar extends StatefulWidget {
   const PengaturanLayar({super.key});
