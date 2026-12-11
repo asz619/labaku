@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline rilis LabaKu</title>
+<meta name="claude:search" content="Daftar centang bertahap menuju rilis aplikasi LabaKu di Google Play: pasang server, uji di HP, isi Play Console, closed testing, lalu produksi. Setiap langkah bisa dicentang dan centangnya tersimpan. Tampilan bergaya buletin dengan bilah kemajuan per tahap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b6470,#93a3a6);--teal:light-dark(#0b5d63,#4fb3b9);--rule:light-dark(#e3e6e8,#22302f);--soft:light-dark(#eef5f5,#132224)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+code{overflow-wrap:anywhere;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 64px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 10px}
+h2{font:700 22px/1.2 "Libre Caslon Text",Georgia,serif;margin:0}
+.lead{color:var(--mut);max-width:64ch;margin:0 0 22px}
+.big{display:flex;gap:24px;align-items:end;flex-wrap:wrap;border-top:3px solid var(--ink);border-bottom:1px solid var(--rule);padding:16px 0;margin-bottom:8px}
+.big b{font:700 52px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.big span{color:var(--mut)}
+.bar{height:10px;background:var(--rule);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);transition:width .3s}
+.fase-ring{display:grid;gap:6px;margin:14px 0 30px}
+.fr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.fr a{color:var(--ink);text-decoration:none}.fr a:hover{color:var(--teal)}
+.fr em{font-style:normal;color:var(--mut);text-align:right}
+section{border-top:1px solid var(--rule);padding:22px 0 8px}
+.kepala{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.tgl{font-weight:600;color:var(--teal)}
+.tujuan{color:var(--mut);margin:0 0 10px;font-size:15px}
+ul{list-style:none;margin:0;padding:0}
+li label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 6px;border-radius:8px;cursor:pointer;min-height:44px}
+li label:hover{background:var(--soft)}
+input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--teal);cursor:pointer}
+input:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+.j{font-weight:600}
+.d{display:block;color:var(--mut);font-size:14.5px;margin-top:2px}
+.selesai .j{text-decoration:line-through;color:var(--mut)}
+.w{display:block;font-size:13px;color:var(--teal);margin-top:2px}
+.status{font-size:13px;color:var(--mut);margin-top:30px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:600px){.fr{grid-template-columns:minmax(0,1fr) 3em}.fr .bar{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Menuju rilis LabaKu</h1>
+  <p class="lead">Centang tiap langkah setelah selesai; centangnya tersimpan. Tanggal adalah target, bukan tenggat. Mulai 11 Desember 2026.</p>
+  <div class="big"><b id="pct">0%</b><span id="jml">0 dari 0 langkah selesai</span></div>
+  <div class="bar"><i id="barTotal" style="width:0"></i></div>
+  <div class="fase-ring" id="ring"></div>
+  <div id="daftar"></div>
+  <p class="status" id="status">Memuat centang…</p>
+</main>
+<script>
+{
+const FASE = [
+  {id:'server', judul:'1. Rapikan server', tgl:'Jum, 11 Des', tujuan:'Semua file terbaru ada di gembalausaha.online.', langkah:[
+    ['s-privasi','Unggah <code>privasi.html</code> ke <code>public/labaku/</code>','Lalu buka gembalausaha.online/labaku/privasi.html — harus tampil, bukan 404.'],
+    ['s-sinkron','Unggah <code>api/sinkron.php</code> terbaru','Berisi tombol pemilik "Hapus data usaha dari server".'],
+    ['s-laba','Unggah <code>api/daftar.php</code>, <code>api/hapus.php</code>, <code>admin/index.php</code> versi laba','Jangan timpa config.php.'],
+    ['s-sql','Import <code>labaku_laba.sql</code> di phpMyAdmin','Tabel ringkasan laba (hanya untuk admin).'],
+    ['s-kutipan','Import 300 kutipan (<code>labaku_kutipan_isi.sql</code>)','Sudah dicek: kutipan.php sudah berisi kutipan.'],
+    ['s-admin','Masuk halaman admin, buka tab "Usaha terdaftar"','Pastikan tidak ada pesan galat.'],
+  ]},
+  {id:'hp', judul:'2. Uji di HP', tgl:'Sab–Min, 12–13 Des', tujuan:'Semua fitur dicoba di HP sungguhan sebelum masuk Play Console.', langkah:[
+    ['h-apk','Unduh APK dari build GitHub terakhir, pasang di HP','github.com/asz619/labaku › Actions › build terbaru › Artifacts.'],
+    ['h-catat','Catat beberapa transaksi, cek laporan laba rugi & arus kas','Coba juga PDF, cadangkan & pulihkan.'],
+    ['h-info','Isi Profil usaha, nyalakan "Tampilkan di Info"','Cek kartu muncul di tab Info dan di admin.'],
+    ['h-labaadmin','Nyalakan "Kirim ringkasan laba", cek angkanya di admin','Matikan lagi → angka hilang dari admin.'],
+    ['h-dua','Uji Pakai di banyak HP dengan 2 HP','Buat usaha (Pro masa coba), undang kasir, catat di kedua HP, tunggu sinkron.'],
+    ['h-hapus','Uji "Hapus data usaha dari server"','HP kasir harus otomatis terputus.'],
+    ['h-kunci','Simpan <code>upload.jks</code> + sandi + alias di 2 tempat aman','Mis. Google Drive pribadi dan flashdisk.'],
+  ]},
+  {id:'play', judul:'3. Siapkan Play Console', tgl:'Sen–Sel, 14–15 Des', tujuan:'Aplikasi terdaftar, AAB terunggah, semua formulir kebijakan terisi.', langkah:[
+    ['p-buat','Buat aplikasi LabaKu di slot 5','Bahasa Indonesia, Aplikasi, Gratis (ada langganan).'],
+    ['p-aab','Unggah AAB ke Internal testing','Pilih Play App Signing (bawaan).'],
+    ['p-langganan','Buat langganan <code>labaku_bulanan</code> & <code>labaku_tahunan</code>','ID harus persis sama dengan di aplikasi. Isi harga & masa coba.'],
+    ['p-privasi','Tempel URL kebijakan privasi','gembalausaha.online/labaku/privasi.html'],
+    ['p-akses','App access: kode peninjau <code>LK-5R8T-1105</code>','Membuka Pro 30 hari untuk peninjau Google.'],
+    ['p-datasafety','Isi Data Safety','Info usaha (nama, wilayah, WA) dibagikan ke pengguna lain atas izin; info keuangan dikumpulkan, opsional, tidak dibagikan; data dienkripsi saat dikirim; bisa minta hapus.'],
+    ['p-ugc','Deklarasi konten buatan pengguna (UGC)','Ada kartu usaha publik + tombol Laporkan + moderasi admin.'],
+    ['p-rating','Rating konten, target audiens 18+, iklan: tidak ada','Kategori aplikasi: Keuangan atau Bisnis.'],
+    ['p-listing','Store listing: ikon, gambar fitur, 5 screenshot, deskripsi','Ikon & gambar fitur sudah ada di folder playstore/; screenshot 1080×1920 belum.'],
+  ]},
+  {id:'tes', judul:'4. Uji tertutup', tgl:'Rab 16 Des – Rab 30 Des', tujuan:'Akun pribadi baru wajib 12 penguji aktif selama 14 hari.', langkah:[
+    ['t-lisensi','Tambah akun penguji lisensi, coba beli langganan','Pembelian uji tidak memotong uang.'],
+    ['t-12','Kumpulkan minimal 12 penguji (email Gmail)','Keluarga, teman pelaku UMKM.'],
+    ['t-rilis','Kirim versi ke Closed testing & bagikan tautan ikut','Penguji harus menekan "Ikut" lalu memasang dari Play Store.'],
+    ['t-14','Jaga 12 penguji tetap terpasang 14 hari','Minta mereka membuka aplikasi beberapa kali.'],
+    ['t-masukan','Catat masukan penguji & perbaiki','Kirim versi baru bila perlu (nomor versi naik otomatis).'],
+  ]},
+  {id:'rilis', judul:'5. Rilis produksi', tgl:'Mulai Kam, 31 Des', tujuan:'LabaKu terbit untuk semua orang.', langkah:[
+    ['r-ajukan','Ajukan akses produksi di Play Console','Jawab pertanyaan tentang uji tertutup.'],
+    ['r-tinjau','Tunggu peninjauan Google','Bisa beberapa hari sampai 1–2 minggu.'],
+    ['r-terbit','Rilis ke Produksi','Mulai bertahap (mis. 20%) bila ingin aman.'],
+    ['r-pantau','Pantau admin & ulasan minggu pertama','Laporan kartu, galat, dan keluhan pengguna.'],
+  ]},
+];
+const semua = FASE.flatMap(f => f.langkah.map(l => l[0]));
+let centang = {};
+let db = null;
+const KUNCI = 'labaku-timeline';
+try { centang = JSON.parse(localStorage.getItem(KUNCI) || '{}'); } catch (e) {}
+const st = document.getElementById('status');
+const tglFmt = t => new Date(t).toLocaleDateString('id-ID', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+function render() {
+  document.getElementById('daftar').innerHTML = FASE.map(f => `
+    <section id="${f.id}">
+      <div class="kepala"><h2>${f.judul}</h2><span class="tgl">${f.tgl}</span></div>
+      <p class="tujuan">${f.tujuan}</p>
+      <ul>${f.langkah.map(([id, j, d]) => `
+        <li class="${centang[id] ? 'selesai' : ''}" data-id="${id}"><label>
+          <input type="checkbox" id="c-${id}" ${centang[id] ? 'checked' : ''}>
+          <span><span class="j">${j}</span><span class="d">${d}</span>${centang[id] ? `<span class="w">Selesai ${tglFmt(centang[id])}</span>` : ''}</span>
+        </label></li>`).join('')}</ul>
+    </section>`).join('');
+  hitung();
+}
+function hitung() {
+  const n = semua.filter(id => centang[id]).length;
+  const p = Math.round(n / semua.length * 100);
+  document.getElementById('pct').textContent = p + '%';
+  document.getElementById('jml').textContent = `${n} dari ${semua.length} langkah selesai`;
+  document.getElementById('barTotal').style.width = p + '%';
+  document.getElementById('ring').innerHTML = FASE.map(f => {
+    const a = f.langkah.filter(l => centang[l[0]]).length, t = f.langkah.length;
+    return `<div class="fr"><a href="#${f.id}">${f.judul}</a><div class="bar"><i style="width:${a / t * 100}%"></i></div><em>${a}/${t}</em></div>`;
+  }).join('');
+}
+function ubahSatu(id) {
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  if (!li) return;
+  const on = !!centang[id];
+  li.classList.toggle('selesai', on);
+  li.querySelector('input').checked = on;
+  const span = li.querySelector('label > span');
+  const w = span.querySelector('.w');
+  if (on && !w) span.insertAdjacentHTML('beforeend', `<span class="w">Selesai ${tglFmt(centang[id])}</span>`);
+  if (!on && w) w.remove();
+}
+document.getElementById('daftar').addEventListener('change', async e => {
+  const li = e.target.closest('li'); if (!li) return;
+  const id = li.dataset.id;
+  if (e.target.checked) centang[id] = Date.now(); else delete centang[id];
+  ubahSatu(id); hitung();
+  try { localStorage.setItem(KUNCI, JSON.stringify(centang)); } catch (err) {}
+  if (db) {
+    try {
+      const d = db.doc('centang/' + id);
+      if (centang[id]) await d.set({selesai: true, waktu: centang[id]}); else await d.delete();
+      st.textContent = 'Tersimpan di akun Claude Anda.';
+    } catch (err) { st.textContent = 'Gagal menyimpan ke akun — centang hanya tersimpan di peramban ini.'; }
+  }
+});
+render();
+const batas = setTimeout(() => { if (!db) st.textContent = 'Centang tersimpan di peramban ini saja.'; }, 10000);
+(async () => {
+  try {
+    db = await window.claude?.use?.('db');
+  } catch (e) { db = null; }
+  if (!db) { clearTimeout(batas); st.textContent = 'Centang tersimpan di peramban ini saja.'; return; }
+  db.collection('centang').onSnapshot(snap => {
+    clearTimeout(batas);
+    if (snap.metadata && snap.metadata.fromCache && snap.docs.length === 0) return;
+    const baru = {};
+    snap.docs.forEach(s => { const v = s.data(); const k = s.id || (s.ref && s.ref.id); if (k && v && v.selesai) baru[k] = v.waktu || Date.now(); });
+    const ubah = new Set([...Object.keys(baru), ...Object.keys(centang)]);
+    centang = baru;
+    try { localStorage.setItem(KUNCI, JSON.stringify(centang)); } catch (e) {}
+    ubah.forEach(ubahSatu); hitung();
+    st.textContent = 'Tersimpan di akun Claude Anda — bisa dibuka dari HP atau laptop.';
+  }, () => { clearTimeout(batas); st.textContent = 'Centang tersimpan di peramban ini saja.'; });
+})();
+}
+</script>
+</body>
+</html>
