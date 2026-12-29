@@ -23,6 +23,10 @@ class Pro extends ChangeNotifier {
   bool tersedia = false;
   bool memuat = true;
   String? pesan;
+
+  /// Sebab daftar langganan gagal dimuat, untuk ditampilkan di halaman Pro.
+  String? alasanGagal;
+  bool _sedangMemuat = false;
   List<ProductDetails> produk = [];
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
@@ -57,21 +61,50 @@ class Pro extends ChangeNotifier {
         pesan = '$e';
         notifyListeners();
       });
-      tersedia = await iap.isAvailable();
-      if (tersedia) {
-        final r = await iap.queryProductDetails({idBulanan, idTahunan});
+    } catch (e) {
+      alasanGagal = '$e';
+      memuat = false;
+      notifyListeners();
+      return;
+    }
+    await muatProduk();
+  }
+
+  /// Muat daftar langganan dari Google Play. Bisa dipanggil ulang tanpa menutup aplikasi.
+  Future<void> muatProduk() async {
+    if (_sedangMemuat) return;
+    _sedangMemuat = true;
+    memuat = true;
+    alasanGagal = null;
+    notifyListeners();
+    const batas = Duration(seconds: 20);
+    try {
+      final iap = InAppPurchase.instance;
+      tersedia = await iap.isAvailable().timeout(batas);
+      if (!tersedia) {
+        alasanGagal = 'Google Play tidak bisa dihubungi.';
+      } else {
+        final r = await iap.queryProductDetails({idBulanan, idTahunan}).timeout(batas);
         final unik = <String, ProductDetails>{};
         for (final d in r.productDetails) {
           unik.putIfAbsent(d.id, () => d);
         }
         produk = unik.values.toList()..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
+        if (produk.isEmpty) {
+          alasanGagal = r.error?.message ??
+              'Paket langganan belum tersedia di Google Play untuk akun ini (${r.notFoundIDs.join(', ')}).';
+        }
         await iap.restorePurchases();
       }
+    } on TimeoutException {
+      alasanGagal = 'Google Play terlalu lama menjawab.';
     } catch (e) {
-      pesan = '$e';
+      alasanGagal = '$e';
+    } finally {
+      _sedangMemuat = false;
+      memuat = false;
+      notifyListeners();
     }
-    memuat = false;
-    notifyListeners();
   }
 
   /// Coba semua fitur Pro gratis beberapa hari, tanpa kartu / pembayaran.

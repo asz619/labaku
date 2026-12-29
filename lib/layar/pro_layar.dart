@@ -20,6 +20,10 @@ class _ProLayarState extends State<ProLayar> {
   void initState() {
     super.initState();
     Pro.i.addListener(_segarkan);
+    // Harga gagal dimuat saat aplikasi dibuka? Coba lagi begitu halaman ini tampil.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !Pro.i.memuat && Pro.i.produk.isEmpty) Pro.i.muatProduk();
+    });
   }
 
   @override
@@ -74,7 +78,7 @@ class _ProLayarState extends State<ProLayar> {
     return Scaffold(
       appBar: AppBar(title: const Text('LabaKu Pro')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (widget.alasan != null && !pro.aktif)
             Card(
@@ -131,12 +135,25 @@ class _ProLayarState extends State<ProLayar> {
               ),
             if (pro.memuat)
               const Center(child: CircularProgressIndicator())
-            else if (!pro.tersedia || pro.produk.isEmpty)
+            else if (!pro.tersedia || pro.produk.isEmpty) ...[
               const Text(
                 'Langganan belum bisa dimuat. Pastikan aplikasi dipasang dari Google Play '
                 'dan HP tersambung internet, lalu coba lagi.',
-              )
-            else
+              ),
+              if (pro.alasanGagal != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text('Sebab: ${pro.alasanGagal}',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: pro.muatProduk,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba lagi'),
+              ),
+            ] else
               for (final d in pro.produk)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
