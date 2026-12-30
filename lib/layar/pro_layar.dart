@@ -70,7 +70,7 @@ class _ProLayarState extends State<ProLayar> {
   }
 
   String _label(ProductDetails d) =>
-      d.id == Pro.idTahunan ? 'Tahunan — ${d.price}/tahun (hemat ±30%)' : 'Bulanan — ${d.price}/bulan';
+      d.id == Pro.idTahunan ? 'Tahunan — ${d.price}/tahun' : 'Bulanan — ${d.price}/bulan';
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +160,19 @@ class _ProLayarState extends State<ProLayar> {
                   child: FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                     onPressed: () => pro.beli(d),
-                    child: Text(_label(d), style: const TextStyle(fontSize: 16)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_label(d),
+                              textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+                          if (d.id == Pro.idTahunan)
+                            const Text('Hemat ±30%',
+                                textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
           ],
