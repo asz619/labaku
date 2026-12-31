@@ -230,7 +230,7 @@ class _PengaturanLayarState extends State<PengaturanLayar> {
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),
             title: const Text('Catat utang pelanggan?'),
-            subtitle: const Text('Coba BonKu — buku bon & tagih lewat WhatsApp'),
+            subtitle: const Text('Coba BonBeres — buku bon & tagih lewat WhatsApp'),
             onTap: () => launchUrl(Uri.parse('https://play.google.com/store/apps/details?id=id.bonku.app'),
                 mode: LaunchMode.externalApplication),
           ),
